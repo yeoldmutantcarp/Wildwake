@@ -4,7 +4,7 @@ export function createIsometricCamera(THREE,camera) {
   const offset=new THREE.Vector3(30,26,30);
   const lookTarget=new THREE.Vector3();
   const smoothing=9.5;
-  let zoom=1;
+  let zoom=1.12;
   let aspect=window.innerWidth/window.innerHeight;
   const baseHeight=42.5;
 
@@ -51,7 +51,7 @@ export function createIsometricCamera(THREE,camera) {
   }
 
   function reset() {
-    zoom=1;
+    zoom=1.12;
     applyFrustum();
   }
 
