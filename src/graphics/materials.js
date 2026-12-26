@@ -262,7 +262,7 @@ export function createWorldMaterials(THREE) {
     leaves:new THREE.MeshStandardMaterial({map:leafMap,roughness:.88,metalness:0}),
     rock:new THREE.MeshStandardMaterial({map:rockMap,bumpMap:rockBump,bumpScale:.14,roughness:.98,metalness:0}),
     wood:new THREE.MeshStandardMaterial({map:woodMap,bumpMap:woodBump,bumpScale:.1,roughness:.88,metalness:0}),
-    water:new THREE.MeshPhysicalMaterial({color:0x5b929b,normalMap:waterNormal,normalScale:new THREE.Vector2(.32,.32),roughness:.16,metalness:.08,transparent:true,opacity:.84,clearcoat:.92,clearcoatRoughness:.12}),
+    water:new THREE.MeshPhysicalMaterial({color:0x367f96,normalMap:waterNormal,normalScale:new THREE.Vector2(.55,.55),roughness:.13,metalness:.035,transparent:true,opacity:.8,clearcoat:.96,clearcoatRoughness:.1}),
     dispose(){
       for(const texture of [groundMap,barkMap,leafMap,rockMap,woodMap,waterNormal,groundBump,barkBump,rockBump,woodBump]) texture.dispose();
     }
