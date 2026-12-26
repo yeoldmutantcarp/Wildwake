@@ -99,6 +99,12 @@ assert.ok(world.includes("const firstVisit=!found.used"),"Story props must allow
 assert.ok(main.includes("if(result.firstVisit)xp+=24"),"Story reinspection must not repeat first-visit rewards.");
 assert.ok(main.includes("version:2")&&main.includes("piece.water"),"Save schema must retain story interactions and collector contents.");
 assert.ok(main.includes("dt/60"),"Minute-based quests must progress in minutes, not seconds.");
+assert.ok(main.includes("function restAtCampsite")&&main.includes("durationMinutes=30"),"Campsite rest must be a real timed action.");
+assert.ok(main.includes("player.setStamina(100)")&&main.includes("world.updateDaylight(gameHours)"),"Rest must restore stamina and update the day/night lighting.");
+assert.ok(main.includes('recordProgress("survive","minutes",durationMinutes)'),"Rest time must count toward survival-duration quests.");
+assert.ok(player.includes("setStamina(value)"),"The player controller must expose a bounded stamina restoration method.");
+const campsiteFeature=FEATURES.find((feature)=>feature.name==="Campsite rest");
+assert.ok(campsiteFeature&&campsiteFeature.status==="available","Campsite rest must be listed as an available feature.");
 assert.ok(materials.includes("bumpMap")&&materials.includes("normalMap"),"Material library must include bump and water normal maps.");
 
 console.log("Wildwake validation passed.");
