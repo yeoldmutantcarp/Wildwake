@@ -19,7 +19,7 @@ export function buildWorld(THREE, scene, game) {
   const pbr = createWorldMaterials(THREE);
   const groundMat = pbr.ground;
   const terrainSize = 280;
-  const segments = 150;
+  const segments = 210;
   const positions = [];
   const uvs = [];
   const indices = [];
@@ -140,9 +140,10 @@ export function buildWorld(THREE, scene, game) {
   shore.position.set(-17, 0.35, -45);
   shore.scale.set(1.05, 1.17, 1);
   scene.add(shore);
-  const waterGeo = new THREE.PlaneGeometry(47, 57, 42, 48);
+  const waterGeo = new THREE.CircleGeometry(24.6, 96);
   const water = new THREE.Mesh(waterGeo, shared.water);
   water.rotation.x = -Math.PI / 2;
+  water.scale.set(1.01, 1.14, 1);
   water.position.set(-17, 1.08, -45);
   water.receiveShadow = true;
   scene.add(water);
