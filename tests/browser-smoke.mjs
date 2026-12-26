@@ -44,7 +44,7 @@ try{
   assert.ok(response?.ok(),"The local game page should load successfully.");
   await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,null,{timeout:60000});
   assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.isOrthographic),true,"The rendered game should use an orthographic camera.");
-  await page.screenshot({path:resolve(artifacts,"wildwake-title.png"),fullPage:true});
+  await page.screenshot({path:resolve(artifacts,"wildwake-title.png")});
 
   await page.locator("#play-button").click();
   await page.waitForFunction(()=>window.__WILDWAKE_QA__?.gameStarted===true);
@@ -115,7 +115,7 @@ try{
   const saved=await page.evaluate(()=>window.__WILDWAKE_QA__.saveState);
   assert.equal(saved.version,2,"The current save schema should be written.");
   assert.ok(saved.interacted.includes("crash-radio")&&saved.interacted.includes("ranger-map"),"Story inspections should persist in saves.");
-  await page.screenshot({path:resolve(artifacts,"wildwake-gameplay.png"),fullPage:true});
+  await page.screenshot({path:resolve(artifacts,"wildwake-gameplay.png")});
 
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,null,{timeout:60000});
@@ -132,7 +132,7 @@ try{
   if(browser){
     try{
       const pages=browser.contexts().flatMap(context=>context.pages());
-      if(pages[0])await pages[0].screenshot({path:resolve(artifacts,"wildwake-failure.png"),fullPage:true});
+      if(pages[0])await pages[0].screenshot({path:resolve(artifacts,"wildwake-failure.png")});
     }catch{}
   }
   process.exitCode=1;
