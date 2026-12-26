@@ -710,9 +710,9 @@ if(new URLSearchParams(window.location.search).has("qa")){
       get xp(){return xp;},
       get interacted(){return world.getInteracted();},
       findClearWPath(){
-        const step=0.38;
-        for(let z=-118;z<=118;z+=4){
-          for(let x=-118;x<=118;x+=4){
+        const step=0.3;
+        for(let z=-76;z<=76;z+=4){
+          for(let x=-76;x<=76;x+=4){
             let clear=true;
             for(let index=0;index<=10;index++){
               if(!player.canOccupy(x-step*index,z-step*index)){clear=false;break;}
