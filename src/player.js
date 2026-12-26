@@ -214,12 +214,13 @@ export function createPlayer(THREE, scene, world) {
 
   function setStamina(value) { stamina = Math.max(0,Math.min(100,value)); }
   function getPosition() { return {x:position.x,z:position.z,y:root.position.y}; }
+  function setPosition(x,z) { position.x=x; position.z=z; root.position.set(x,world.getGroundHeight(x,z),z); verticalVelocity=0; grounded=true; }
   function reset() {
     position.x=0;position.z=32;root.position.set(0,world.getGroundHeight(0,32),32);
     verticalVelocity=0;stamina=100;grounded=true;
   }
   return {
-    root, update, setInput, look, zoom, setStamina, getPosition,
+    root, update, setInput, look, zoom, setStamina, getPosition, setPosition,
     get stamina(){return stamina;},
     get yaw(){return yaw;},
     canOccupy, reset,
