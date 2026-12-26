@@ -918,6 +918,10 @@ export function buildWorld(THREE, scene, game) {
     }
     water.position.y = 1.08 + Math.sin(worldTime * 0.0014) * 0.035;
     water.material.opacity = 0.76 + Math.sin(worldTime * 0.001) * 0.035;
+    if(water.material.normalMap){
+      const flow=worldTime*0.000018;
+      water.material.normalMap.offset.set(flow,flow*0.63);
+    }
     for (const piece of buildPieces) {
       if(piece.type==="rain_collector"&&weather==="Rain")piece.water=Math.min(8,piece.water+dt*0.05);
       if (piece.flame && piece.light) {
