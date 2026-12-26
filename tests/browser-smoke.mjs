@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import http from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root=resolve(fileURLToPath(new URL("..",import.meta.url)));
+const artifacts=resolve(root,"artifacts");
+const mime={
+  ".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",
+  ".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",
+  ".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json"
+};
+const server=http.createServer(async(req,res)=>{
+  try{
+    const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+    const relative=pathname==="/"?"index.html":pathname.replace(/^\/+ /,"").replace(/^\/+ /,"");
+    const file=resolve(root,"."+relative);
+    if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end("Forbidden");return;}
+    const info=await stat(file);
+    if(!info.isFile()){res.writeHead(404).end("Not found");return;}
+    res.writeHead(200,{"content-type":mime[extname(file)]||"application/octet-stream","cache-control":"no-store"});
+    res.end(await readFile(file));
+  }catch{
+    res.writeHead(404).end("Not found");
+  }
+});
+await new Promise((resolvePromise,reject)=>{server.once("error",reject);server.listen(4173,"127.0.0.1",resolvePromise);});
+
+let browser;
+const failures=[];
+try{
+  const {mkdir}=await import("node:fs/promises");
+  await mkdir(artifacts,{recursive:true});
+  browser=await chromium.launch({
+    headless:true,
+    args:["--no-sandbox","--enable-webgl","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]
+  });
+  const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+  page.on("pageerror",error=>failures.push("pageerror: "+error.message));
+  page.on("console",message=>{if(message.type()==="error")failures.push("console: "+message.text());});
+  const response=await page.goto("http://127.0.0.1:4173/?qa=1",{waitUntil:"domcontentloaded",timeout:45000});
+  assert.ok(response?.ok(),"The local game page should load successfully.");
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,{timeout:60000});
+  assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.isOrthographic),true,"The rendered game should use an orthographic camera.");
+  await page.screenshot({path:resolve(artifacts,"wildwake-title.png"),fullPage:true});
+
+  await page.locator("#play-button").click();
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.gameStarted===true);
+  await page.waitForFunction(()=>!document.querySelector("#hud").classList.contains("hidden"),{timeout:10000});
+  await page.waitForTimeout(750);
+
+  const firstTarget=await page.evaluate(()=>window.__WILDWAKE_QA__.nearby);
+  assert.equal(firstTarget?.id,"crash-radio","The start area should expose the damaged emergency radio.");
+  await page.keyboard.press("e");
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__.interacted.includes("crash-radio"));
+  assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.storyProgress),1,"Inspecting the crash radio should complete story chapter one.");
+
+  await page.evaluate(()=>window.__WILDWAKE_QA__.moveTo(22,16));
+  await page.waitForTimeout(150);
+  const mapTarget=await page.evaluate(()=>window.__WILDWAKE_QA__.nearby);
+  assert.equal(mapTarget?.id,"ranger-map","The ranger map should be physically inspectable.");
+  await page.keyboard.press("e");
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__.interacted.includes("ranger-map"));
+  assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.storyProgress),2,"Inspecting the map should complete story chapter two.");
+
+  await page.evaluate(()=>window.__WILDWAKE_QA__.moveTo(0,60));
+  const before=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
+  const directionBefore=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
+  await page.keyboard.down("w");
+  await page.waitForTimeout(650);
+  await page.keyboard.up("w");
+  const after=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
+  const directionAfter=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
+  assert.ok(Math.hypot(after.x-before.x,after.z-before.z)>1.25,"WASD should move the player.");
+  assert.deepEqual(directionAfter,directionBefore,"The camera bearing must not rotate while moving.");
+
+  await page.keyboard.press("i");
+  await page.waitForFunction(()=>!document.querySelector("#panel-layer").classList.contains("hidden"));
+  assert.match(await page.locator("#panel-title").innerText(),/Inventory/i,"Inventory panel should open.");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(()=>document.querySelector("#panel-layer").classList.contains("hidden"));
+
+  await page.evaluate(()=>window.__WILDWAKE_QA__.save());
+  const saved=await page.evaluate(()=>window.__WILDWAKE_QA__.saveState);
+  assert.equal(saved.version,2,"The current save schema should be written.");
+  assert.ok(saved.interacted.includes("crash-radio")&&saved.interacted.includes("ranger-map"),"Story inspections should persist in saves.");
+  await page.screenshot({path:resolve(artifacts,"wildwake-gameplay.png"),fullPage:true});
+
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,{timeout:60000});
+  await page.locator("#continue-button").click();
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.gameStarted===true);
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.storyProgress),2,"Continue should restore story progress.");
+  assert.ok((await page.evaluate(()=>window.__WILDWAKE_QA__.interacted)).includes("ranger-map"),"Continue should restore inspected story props.");
+
+  assert.deepEqual(failures,[],"Browser must not emit JavaScript errors.");
+  console.log("Browser smoke passed: title, WebGL scene, story prop interactions, quest progression, WASD movement, fixed camera bearing, inventory panel, local save and continue.");
+}catch(error){
+  console.error(error);
+  if(browser){
+    try{
+      const pages=browser.contexts().flatMap(context=>context.pages());
+      if(pages[0])await pages[0].screenshot({path:resolve(artifacts,"wildwake-failure.png"),fullPage:true});
+    }catch{}
+  }
+  process.exitCode=1;
+}finally{
+  if(browser)await browser.close();
+  await new Promise(resolvePromise=>server.close(resolvePromise));
+}
