@@ -17,7 +17,7 @@ The Field Guide inside the game marks each catalogue entry as Available or Roadm
 - Fixed-angle orthographic 2.5D camera with smooth tracking and wheel zoom.
 - Isometric WASD movement, sprint, jump and collision against registered world obstacles.
 - Terrain height sampling, instanced grass, tree and rock scatter, lake and a terrain-following creek surface.
-- Local resources, inventory stacks, crafting recipes and placeable campfire, lean-to, workbench and rain collector.
+- Local resources, inventory stacks, crafting recipes and placeable campfire, lean-to, workbench and rain collector. Rest at a campfire or lean-to for 30 in-game minutes to recover stamina and warmth, with modest health recovery when adequately supplied.
 - Hunger, hydration, health, warmth and stamina simulation.
 - Clear, overcast and rain weather states, day/night lighting and simple wandering deer/rabbit behaviour.
 - Twelve sequential story objectives, distinct side expeditions, landmark discovery, map and journal.
