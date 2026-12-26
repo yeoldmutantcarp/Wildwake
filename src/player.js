@@ -253,7 +253,7 @@ export function createPlayer(THREE,scene,world) {
   }
 
   function reset(){
-    setPosition(0,world.getGroundHeight(0,32)?32:32);
+    setPosition(0,32);
     stamina=100;
     grounded=true;
   }
