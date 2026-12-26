@@ -161,6 +161,7 @@ export function buildWorld(THREE, scene, game) {
   lakeBed.rotation.x = -Math.PI / 2;
   lakeBed.position.set(-17, 0.12, -45);
   lakeBed.scale.set(1.04, 1.16, 1);
+  lakeBed.name="Stillwater lake bed";
   scene.add(lakeBed);
   const shore = new THREE.Mesh(
     new THREE.RingGeometry(22.5, 28.5, 72),
@@ -169,6 +170,7 @@ export function buildWorld(THREE, scene, game) {
   shore.rotation.x = -Math.PI / 2;
   shore.position.set(-17, 0.35, -45);
   shore.scale.set(1.05, 1.17, 1);
+  shore.name="Stillwater shoreline";
   scene.add(shore);
   const waterGeo = new THREE.CircleGeometry(24.6, 96);
   const water = new THREE.Mesh(waterGeo, shared.water);
@@ -176,6 +178,7 @@ export function buildWorld(THREE, scene, game) {
   water.scale.set(1.01, 1.14, 1);
   water.position.set(-17, 1.08, -45);
   water.receiveShadow = true;
+  water.name="Stillwater lake water";
   scene.add(water);
 
   // A winding creek ribbon runs through the lower valley.
