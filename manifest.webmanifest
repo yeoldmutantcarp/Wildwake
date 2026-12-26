@@ -1,0 +1,9 @@
+{
+  "name": "Wildwake: Echoes of the Forgotten",
+  "short_name": "Wildwake",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101b19",
+  "theme_color": "#101b19",
+  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
