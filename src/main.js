@@ -684,8 +684,7 @@ function updateGame(dt) {
   if(activePanel)renderPanel();
 }
 
-function animate(now) {
-  if(new URLSearchParams(window.location.search).has("qa")){
+if(new URLSearchParams(window.location.search).has("qa")){
   Object.defineProperty(window,"__WILDWAKE_QA__",{
     configurable:false,
     enumerable:false,
@@ -707,7 +706,9 @@ function animate(now) {
     })
   });
 }
-requestAnimationFrame(animate);
+
+function animate(now) {
+  requestAnimationFrame(animate);
   const dt=lastFrame?Math.min((now-lastFrame)/1000,0.05):0;
   lastFrame=now;
   if(gameStarted&&!paused&&!activePanel)updateGame(dt);
