@@ -1,0 +1,749 @@
+import { LANDMARKS } from "./content.js";
+
+export function buildWorld(THREE, scene, game) {
+  let seed = 702614;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const heightAt = (x, z) => {
+    const base = 2.6 + Math.sin(x * 0.031) * 1.15 + Math.cos(z * 0.027) * 1.4
+      + Math.sin((x + z) * 0.044) * 0.62 + Math.cos((x - z) * 0.018) * 0.55;
+    const ridgeA = 8.5 * Math.exp(-(((x + 78) / 28) ** 2 + ((z - 62) / 35) ** 2));
+    const ridgeB = 6.2 * Math.exp(-(((x - 82) / 36) ** 2 + ((z + 75) / 29) ** 2));
+    const ridgeC = 4.5 * Math.exp(-(((x - 8) / 38) ** 2 + ((z + 105) / 24) ** 2));
+    const lakeBlend = Math.exp(-(((x + 17) / 25) ** 2 + ((z + 45) / 29) ** 2));
+    return base + ridgeA + ridgeB + ridgeC - lakeBlend * 4.5;
+  };
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, vertexColors: true, roughness: 1, metalness: 0
+  });
+  const terrainSize = 280;
+  const segments = 150;
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  const color = new THREE.Color();
+  for (let iz = 0; iz <= segments; iz++) {
+    for (let ix = 0; ix <= segments; ix++) {
+      const x = (ix / segments - 0.5) * terrainSize;
+      const z = (iz / segments - 0.5) * terrainSize;
+      const y = heightAt(x, z);
+      positions.push(x, y, z);
+      const moisture = (Math.sin(x * 0.14) + Math.cos(z * 0.12) + 2) / 4;
+      const slopeTint = Math.max(0, (y - 5) / 12);
+      color.setRGB(
+        0.19 + moisture * 0.055 - slopeTint * 0.025,
+        0.27 + moisture * 0.09 - slopeTint * 0.09,
+        0.17 + moisture * 0.045 + slopeTint * 0.015
+      );
+      colors.push(color.r, color.g, color.b);
+      if (ix < segments && iz < segments) {
+        const a = iz * (segments + 1) + ix;
+        const b = a + 1;
+        const c = a + segments + 1;
+        const d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+  }
+  const terrainGeo = new THREE.BufferGeometry();
+  terrainGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  terrainGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  terrainGeo.setIndex(indices);
+  terrainGeo.computeVertexNormals();
+  const terrain = new THREE.Mesh(terrainGeo, groundMat);
+  terrain.receiveShadow = true;
+  terrain.name = "Greywake terrain";
+  scene.add(terrain);
+
+  const hemi = new THREE.HemisphereLight(0xc9d8db, 0x4a4b34, 1.35);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffe7c4, 2.1);
+  sun.position.set(-60, 110, 42);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -95;
+  sun.shadow.camera.right = 95;
+  sun.shadow.camera.top = 95;
+  sun.shadow.camera.bottom = -95;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 260;
+  sun.shadow.bias = -0.00018;
+  scene.add(sun);
+  sun.target.position.set(0, 0, 0);
+  scene.add(sun.target);
+  scene.fog = new THREE.FogExp2(0x9aa99a, 0.0033);
+  scene.background = new THREE.Color(0x9aa99a);
+
+  const colliders = [];
+  const nodes = [];
+  const landmarks = LANDMARKS.map((l) => ({ ...l, y: heightAt(l.x, l.z), discovered: false }));
+  const landmarkMeshes = {};
+  const worldObjects = [];
+  const shared = {
+    trunk: new THREE.MeshStandardMaterial({ color: 0x5a4433, roughness: 0.95 }),
+    trunkLight: new THREE.MeshStandardMaterial({ color: 0x72563c, roughness: 0.92 }),
+    leafA: new THREE.MeshStandardMaterial({ color: 0x3d6544, roughness: 0.92 }),
+    leafB: new THREE.MeshStandardMaterial({ color: 0x55794c, roughness: 0.94 }),
+    leafC: new THREE.MeshStandardMaterial({ color: 0x6d8250, roughness: 0.95 }),
+    rock: new THREE.MeshStandardMaterial({ color: 0x777c70, roughness: 1 }),
+    darkRock: new THREE.MeshStandardMaterial({ color: 0x4c5852, roughness: 1 }),
+    wood: new THREE.MeshStandardMaterial({ color: 0x71583d, roughness: 0.9 }),
+    woodDark: new THREE.MeshStandardMaterial({ color: 0x473c2f, roughness: 0.93 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x687a78, roughness: 0.48, metalness: 0.62 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x9fc5c2, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.72 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x4e8991, roughness: 0.2, metalness: 0.12, transparent: true, opacity: 0.8 }),
+    cream: new THREE.MeshStandardMaterial({ color: 0xc9b88e, roughness: 0.9 }),
+    canvas: new THREE.MeshStandardMaterial({ color: 0x8d9978, roughness: 0.95, side: THREE.DoubleSide })
+  };
+  const addCollider = (x, z, radius, label = "obstacle") => colliders.push({ x, z, radius, label });
+  const addBox = (parent, w, h, d, material, x, y, z, rotY = 0) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = rotY;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  const addCylinder = (parent, rt, rb, h, material, x, y, z, radial = 10, rotZ = 0, rotX = 0) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, radial), material);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rotX, 0, rotZ);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  const addSphere = (parent, radius, material, x, y, z, detail = 1) => {
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(radius, detail), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  // Stillwater Lake: an irregular shore, a shallow shelf, and a subtly moving surface.
+  const lakeBed = new THREE.Mesh(
+    new THREE.CircleGeometry(25, 64),
+    new THREE.MeshStandardMaterial({ color: 0x596e54, roughness: 1 })
+  );
+  lakeBed.rotation.x = -Math.PI / 2;
+  lakeBed.position.set(-17, 0.12, -45);
+  lakeBed.scale.set(1.04, 1.16, 1);
+  scene.add(lakeBed);
+  const shore = new THREE.Mesh(
+    new THREE.RingGeometry(22.5, 28.5, 72),
+    new THREE.MeshStandardMaterial({ color: 0x9b9673, roughness: 1 })
+  );
+  shore.rotation.x = -Math.PI / 2;
+  shore.position.set(-17, 0.35, -45);
+  shore.scale.set(1.05, 1.17, 1);
+  scene.add(shore);
+  const waterGeo = new THREE.PlaneGeometry(47, 57, 42, 48);
+  const water = new THREE.Mesh(waterGeo, shared.water);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(-17, 1.08, -45);
+  water.receiveShadow = true;
+  scene.add(water);
+
+  // A winding creek ribbon runs through the lower valley.
+  const creekPoints = [
+    new THREE.Vector3(-105, 0.8, 88), new THREE.Vector3(-71, 0.8, 70),
+    new THREE.Vector3(-42, 0.8, 76), new THREE.Vector3(-8, 0.8, 66),
+    new THREE.Vector3(24, 0.8, 52), new THREE.Vector3(47, 0.8, 21),
+    new THREE.Vector3(63, 0.8, -13), new THREE.Vector3(54, 0.8, -45)
+  ];
+  const creekCurve = new THREE.CatmullRomCurve3(creekPoints);
+  const creekMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(creekCurve, 140, 1.15, 12, false),
+    new THREE.MeshStandardMaterial({ color: 0x5e9aa0, roughness: 0.24, metalness: 0.06, transparent: true, opacity: 0.75 })
+  );
+  scene.add(creekMesh);
+
+  // Forest floor details use shared geometries and materials to keep the world efficient.
+  const trunkGeo = new THREE.CylinderGeometry(0.25, 0.48, 5.6, 12, 1);
+  const crownGeo = new THREE.IcosahedronGeometry(2.45, 2);
+  const branchGeo = new THREE.CylinderGeometry(0.08, 0.14, 2.25, 7);
+  function makeTree(x, z, broad = false) {
+    const group = new THREE.Group();
+    const y = heightAt(x, z);
+    const trunk = new THREE.Mesh(trunkGeo, broad ? shared.trunkLight : shared.trunk);
+    trunk.position.y = 2.75;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    group.add(trunk);
+    const palette = broad ? [shared.leafB, shared.leafC] : [shared.leafA, shared.leafB];
+    const crownCount = broad ? 5 : 4;
+    for (let i = 0; i < crownCount; i++) {
+      const crown = new THREE.Mesh(crownGeo, palette[i % palette.length]);
+      const angle = (i / crownCount) * Math.PI * 2;
+      const spread = broad ? 1.55 : 1.1;
+      crown.position.set(Math.cos(angle) * spread * 0.55, 5.25 + (i % 2) * 0.9, Math.sin(angle) * spread * 0.55);
+      crown.scale.set(broad ? 0.92 : 0.8, broad ? 0.82 : 1.12, broad ? 0.9 : 0.84);
+      crown.castShadow = true;
+      crown.receiveShadow = true;
+      group.add(crown);
+    }
+    for (let i = 0; i < 2; i++) {
+      const branch = new THREE.Mesh(branchGeo, shared.trunk);
+      branch.position.set((i ? 1 : -1) * 0.75, 3.65, 0);
+      branch.rotation.z = (i ? -1 : 1) * 0.7;
+      branch.castShadow = true;
+      group.add(branch);
+    }
+    group.position.set(x, y, z);
+    group.rotation.y = random() * Math.PI * 2;
+    scene.add(group);
+    worldObjects.push(group);
+    addCollider(x, z, broad ? 1.6 : 1.25, "tree");
+  }
+  const excluded = (x, z) => {
+    if (Math.hypot(x, z - 24) < 15) return true;
+    if (Math.hypot(x - 26, z - 8) < 16) return true;
+    if (((x + 17) / 31) ** 2 + ((z + 45) / 34) ** 2 < 1.2) return true;
+    if (Math.hypot(x - 68, z + 77) < 9) return true;
+    if (Math.hypot(x + 76, z - 48) < 11) return true;
+    return landmarks.some((l) => Math.hypot(x - l.x, z - l.z) < 8.5);
+  };
+  for (let i = 0; i < 190; i++) {
+    const x = (random() - 0.5) * 250;
+    const z = (random() - 0.5) * 250;
+    if (!excluded(x, z)) makeTree(x, z, random() > 0.65);
+  }
+
+  const rockGeo = new THREE.DodecahedronGeometry(1.25, 1);
+  for (let i = 0; i < 96; i++) {
+    const x = (random() - 0.5) * 250;
+    const z = (random() - 0.5) * 250;
+    if (excluded(x, z)) continue;
+    const group = new THREE.Group();
+    const scale = 0.55 + random() * 1.25;
+    const rock = new THREE.Mesh(rockGeo, random() > 0.5 ? shared.rock : shared.darkRock);
+    rock.position.y = 0.45 * scale;
+    rock.scale.set(scale * (0.9 + random() * 0.4), scale * 0.7, scale * (0.85 + random() * 0.45));
+    rock.rotation.set(random() * 0.35, random() * Math.PI, random() * 0.25);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    group.add(rock);
+    group.position.set(x, heightAt(x, z), z);
+    scene.add(group);
+    addCollider(x, z, scale * 1.05, "boulder");
+  }
+
+  // Dense grass and fern tufts are instanced instead of creating thousands of separate draw calls.
+  const bladeGeo = new THREE.ConeGeometry(0.075, 0.9, 4);
+  bladeGeo.translate(0, 0.45, 0);
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0x708b53, roughness: 1 });
+  const grass = new THREE.InstancedMesh(bladeGeo, grassMat, 2100);
+  const dummy = new THREE.Object3D();
+  let grassCount = 0;
+  for (let i = 0; i < 2100; i++) {
+    const x = (random() - 0.5) * 260;
+    const z = (random() - 0.5) * 260;
+    if (excluded(x, z) || Math.hypot(x + 17, z + 45) < 32) continue;
+    dummy.position.set(x, heightAt(x, z), z);
+    dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.25);
+    const s = 0.65 + random() * 0.8;
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    grass.setMatrixAt(grassCount++, dummy.matrix);
+  }
+  grass.count = grassCount;
+  grass.castShadow = false;
+  grass.receiveShadow = true;
+  scene.add(grass);
+
+  const bushGeo = new THREE.IcosahedronGeometry(0.72, 1);
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x4f7447, roughness: 1 });
+  for (let i = 0; i < 84; i++) {
+    const x = (random() - 0.5) * 245;
+    const z = (random() - 0.5) * 245;
+    if (excluded(x, z)) continue;
+    const y = heightAt(x, z);
+    const group = new THREE.Group();
+    for (let j = 0; j < 3; j++) {
+      const bush = new THREE.Mesh(bushGeo, j === 1 ? shared.leafC : bushMat);
+      bush.position.set((j - 1) * 0.55, 0.55 + random() * 0.18, (random() - 0.5) * 0.42);
+      bush.scale.set(1, 0.9, 0.95);
+      bush.castShadow = true;
+      group.add(bush);
+    }
+    group.position.set(x, y, z);
+    scene.add(group);
+    addCollider(x, z, 0.95, "bush");
+  }
+
+  // Ranger cabin with log walls, pitched roof, front porch, glass panes and chimney.
+  const cabin = new THREE.Group();
+  const cabinX = 26, cabinZ = 8, cabinY = heightAt(cabinX, cabinZ);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x826448, roughness: 0.9 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x39463b, roughness: 0.88 });
+  addBox(cabin, 11, 5.2, 9, wallMat, 0, 2.6, 0);
+  for (let row = 0; row < 7; row++) {
+    const y = 0.45 + row * 0.72;
+    const front = addCylinder(cabin, 0.24, 0.24, 10.6, row % 2 ? shared.wood : shared.trunkLight, 0, y, 4.55, 10, Math.PI / 2);
+    front.rotation.z = Math.PI / 2;
+    const sideA = addCylinder(cabin, 0.24, 0.24, 8.7, shared.wood, -5.35, y, 0, 10, Math.PI / 2);
+    sideA.rotation.x = Math.PI / 2;
+    const sideB = addCylinder(cabin, 0.24, 0.24, 8.7, shared.wood, 5.35, y, 0, 10, Math.PI / 2);
+    sideB.rotation.x = Math.PI / 2;
+  }
+  const roofLeft = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.45, 10.2), roofMat);
+  roofLeft.position.set(-2.25, 5.45, 0);
+  roofLeft.rotation.z = -0.52;
+  roofLeft.castShadow = true;
+  cabin.add(roofLeft);
+  const roofRight = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.45, 10.2), roofMat);
+  roofRight.position.set(2.25, 5.45, 0);
+  roofRight.rotation.z = 0.52;
+  roofRight.castShadow = true;
+  cabin.add(roofRight);
+  addBox(cabin, 2.2, 3.5, 0.3, shared.woodDark, 0, 1.75, 4.72);
+  addBox(cabin, 1.15, 2.65, 0.14, shared.wood, 0, 1.45, 4.92);
+  addBox(cabin, 2.3, 0.18, 0.18, shared.metal, 0, 2.55, 5.02);
+  for (const x of [-3.5, 3.5]) {
+    addBox(cabin, 1.65, 1.5, 0.18, shared.glass, x, 3.15, 4.68);
+    addBox(cabin, 1.82, 0.12, 0.25, shared.woodDark, x, 3.15, 4.8);
+    addBox(cabin, 0.12, 1.6, 0.25, shared.woodDark, x, 3.15, 4.8);
+    addBox(cabin, 0.12, 1.6, 0.25, shared.woodDark, x - 0.8, 3.15, 4.8);
+  }
+  addBox(cabin, 5.2, 0.35, 3, shared.woodDark, 0, 0.2, 6.2);
+  for (let i = 0; i < 4; i++) addBox(cabin, 0.24, 0.5, 0.24, shared.wood, -2.2 + i * 1.45, 0.35, 7.25);
+  const chimney = addBox(cabin, 1.2, 3.2, 1.2, shared.darkRock, -3.8, 6.1, -2.8);
+  chimney.rotation.y = 0.2;
+  cabin.position.set(cabinX, cabinY, cabinZ);
+  cabin.rotation.y = -0.3;
+  scene.add(cabin);
+  addCollider(cabinX, cabinZ, 7.4, "ranger cabin");
+  worldObjects.push(cabin);
+  landmarkMeshes["ranger-cabin"] = cabin;
+
+  // The wreck is visibly broken into a fuselage, wing sections and a bent propeller.
+  const wreck = new THREE.Group();
+  const fuselage = addCylinder(wreck, 1.15, 1.25, 11, shared.metal, 0, 2.3, 0, 18, Math.PI / 2);
+  fuselage.rotation.z = 0.12;
+  addCylinder(wreck, 1.18, 0.8, 2.2, shared.metal, 5.9, 2.65, 0, 16, Math.PI / 2);
+  const wing = addBox(wreck, 2.4, 0.22, 16, shared.metal, -0.7, 2.6, 0.2);
+  wing.rotation.y = 0.18;
+  const brokenWing = addBox(wreck, 1.8, 0.18, 7.2, shared.metal, 4.8, 1.25, 7);
+  brokenWing.rotation.set(0.08, -0.5, 0.5);
+  addCylinder(wreck, 0.1, 0.1, 2.8, shared.metal, -6.5, 2.5, 0, 10, Math.PI / 2);
+  for (let i = 0; i < 3; i++) addBox(wreck, 0.15, 1.8, 0.15, shared.woodDark, -7.5 + i * 0.5, 1.1, 1 + i * 0.35);
+  const tail = addBox(wreck, 2.7, 0.15, 2.2, shared.metal, -5.9, 4, 0);
+  tail.rotation.x = -0.22;
+  wreck.position.set(0, heightAt(0, 24), 24);
+  wreck.rotation.y = 0.65;
+  scene.add(wreck);
+  addCollider(0, 24, 7.2, "aircraft wreck");
+  landmarkMeshes["crash-site"] = wreck;
+  worldObjects.push(wreck);
+
+  // Old timber bridge.
+  const bridge = new THREE.Group();
+  for (let i = 0; i < 13; i++) {
+    const plank = addBox(bridge, 5, 0.22, 0.82, i % 2 ? shared.wood : shared.trunkLight, 0, 1.1, -5.2 + i * 0.87);
+    plank.rotation.y = 0.3;
+  }
+  for (const side of [-2.6, 2.6]) {
+    addBox(bridge, 0.2, 2.0, 11.5, shared.woodDark, side, 2.0, 0);
+    for (let i = 0; i < 6; i++) addBox(bridge, 0.22, 1.1, 0.22, shared.wood, side, 1.45, -5 + i * 2);
+  }
+  bridge.position.set(46, heightAt(46, -25), -25);
+  bridge.rotation.y = 0.85;
+  scene.add(bridge);
+  addCollider(46, -25, 4.2, "bridge supports");
+  landmarkMeshes["old-bridge"] = bridge;
+
+  // Radio tower is a triangular lattice, with a beacon at the top.
+  const tower = new THREE.Group();
+  const towerHeight = 20;
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const x = Math.cos(a) * 3.1;
+    const z = Math.sin(a) * 3.1;
+    const leg = addCylinder(tower, 0.09, 0.15, towerHeight, shared.metal, x * 0.35, towerHeight / 2, z * 0.35, 8);
+    leg.position.set(x * 0.35, towerHeight / 2, z * 0.35);
+  }
+  for (let y = 2; y < towerHeight; y += 2.4) {
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const b = ((i + 1) / 3) * Math.PI * 2;
+      const p1 = new THREE.Vector3(Math.cos(a) * (3.1 - y * 0.1), y, Math.sin(a) * (3.1 - y * 0.1));
+      const p2 = new THREE.Vector3(Math.cos(b) * (3.1 - y * 0.1), y + 2.3, Math.sin(b) * (3.1 - y * 0.1));
+      const beam = addCylinder(tower, 0.045, 0.045, p1.distanceTo(p2), shared.metal, 0, 0, 0, 6);
+      beam.position.copy(p1.clone().add(p2).multiplyScalar(0.5));
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.sub(p1).normalize());
+    }
+  }
+  addCylinder(tower, 0.1, 0.12, 5, shared.metal, 0, 21, 0, 8);
+  addSphere(tower, 0.35, new THREE.MeshStandardMaterial({ color: 0xd0b66e, emissive: 0x73552b, emissiveIntensity: 0.5 }), 0, 23.5, 0, 2);
+  tower.position.set(68, heightAt(68, -77), -77);
+  scene.add(tower);
+  addCollider(68, -77, 3.8, "radio tower");
+  landmarkMeshes["radio-tower"] = tower;
+  worldObjects.push(tower);
+
+  // Cave portal, stone arch, quartz crystals and a dark recess.
+  const cave = new THREE.Group();
+  const archGeo = new THREE.TorusGeometry(5.1, 1.55, 12, 28, Math.PI);
+  const arch = new THREE.Mesh(archGeo, shared.darkRock);
+  arch.position.y = 5.5;
+  arch.castShadow = true;
+  cave.add(arch);
+  const caveDark = new THREE.Mesh(new THREE.CircleGeometry(4.3, 32), new THREE.MeshStandardMaterial({ color: 0x101a18, roughness: 1 }));
+  caveDark.position.set(0, 3.15, -0.6);
+  cave.add(caveDark);
+  for (let i = 0; i < 8; i++) {
+    const crystalMat = new THREE.MeshStandardMaterial({ color: i % 2 ? 0x91b8b0 : 0x739b9a, emissive: 0x214b4a, emissiveIntensity: 0.18, roughness: 0.25 });
+    const crystal = new THREE.Mesh(new THREE.ConeGeometry(0.25 + random() * 0.22, 1.6 + random() * 1.6, 6), crystalMat);
+    crystal.position.set(-5 + random() * 10, 0.6 + random() * 1.1, 1.7);
+    crystal.rotation.z = (random() - 0.5) * 0.35;
+    crystal.castShadow = true;
+    cave.add(crystal);
+  }
+  cave.position.set(-76, heightAt(-76, 48), 48);
+  cave.rotation.y = 0.15;
+  scene.add(cave);
+  addCollider(-76, 48, 6.4, "cave wall");
+  landmarkMeshes["cave-mouth"] = cave;
+  worldObjects.push(cave);
+
+  // Ridge lookout, with railing and a small survey marker.
+  const lookout = new THREE.Group();
+  addBox(lookout, 10, 0.45, 8, shared.woodDark, 0, 4.2, 0);
+  for (const x of [-4.7, 4.7]) for (const z of [-3.7, 3.7]) addBox(lookout, 0.22, 3.0, 0.22, shared.wood, x, 2.8, z);
+  for (const z of [-3.7, 3.7]) addBox(lookout, 9.6, 0.18, 0.18, shared.wood, 0, 3.7, z);
+  for (const x of [-4.7, 4.7]) addBox(lookout, 0.18, 0.18, 7.5, shared.wood, x, 3.7, 0);
+  lookout.position.set(78, heightAt(78, 34), 34);
+  scene.add(lookout);
+  addCollider(78, 34, 6.2, "lookout platform");
+  landmarkMeshes["lookout"] = lookout;
+  worldObjects.push(lookout);
+
+  // Simple readable markers at selected landmarks.
+  function makeSign(x, z, title) {
+    const g = new THREE.Group();
+    addBox(g, 1.9, 0.75, 0.14, shared.woodDark, 0, 1.6, 0);
+    addBox(g, 1.45, 0.42, 0.04, shared.cream, 0, 1.62, 0.1);
+    addCylinder(g, 0.09, 0.1, 2.2, shared.wood, -0.58, 0.65, 0, 8);
+    addCylinder(g, 0.09, 0.1, 2.2, shared.wood, 0.58, 0.65, 0, 8);
+    g.position.set(x, heightAt(x, z), z);
+    scene.add(g);
+    worldObjects.push(g);
+  }
+  makeSign(26, -3, "RANGER CABIN");
+  makeSign(66, -68, "OLD RELAY");
+  makeSign(-71, 44, "QUARTZ CAVE");
+
+  const nodeMaterials = {
+    branch: shared.wood, log: shared.trunk, stone: shared.rock, flint: shared.darkRock,
+    berry: new THREE.MeshStandardMaterial({ color: 0x8b3e56, roughness: 0.45 }),
+    mushroom: new THREE.MeshStandardMaterial({ color: 0xb86f4f, roughness: 0.85 }),
+    herb: new THREE.MeshStandardMaterial({ color: 0x8ab56e, roughness: 0.9 }),
+    fiber: new THREE.MeshStandardMaterial({ color: 0x9da85e, roughness: 1 }),
+    resin: new THREE.MeshStandardMaterial({ color: 0xe0a34c, roughness: 0.35 }),
+    clean_water: new THREE.MeshStandardMaterial({ color: 0x8bd3d4, emissive: 0x1f696e, emissiveIntensity: 0.25 }),
+    radio_part: shared.metal,
+    battery: new THREE.MeshStandardMaterial({ color: 0x607e67, metalness: 0.4, roughness: 0.45 }),
+    cave_crystal: new THREE.MeshStandardMaterial({ color: 0x84b8b3, emissive: 0x244d55, emissiveIntensity: 0.2, roughness: 0.2 }),
+    old_coin: new THREE.MeshStandardMaterial({ color: 0xc9a85e, metalness: 0.7, roughness: 0.28 }),
+    research_note: shared.cream
+  };
+  function makeNodeMesh(type) {
+    const g = new THREE.Group();
+    const mat = nodeMaterials[type] || shared.wood;
+    if (type === "branch" || type === "log") {
+      addCylinder(g, 0.12, 0.15, type === "log" ? 1.8 : 1.2, mat, 0, 0.12, 0, 8, 0, Math.PI / 2);
+    } else if (type === "stone" || type === "flint") {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 1), mat);
+      r.position.y = 0.35; r.scale.set(1.3, 0.75, 0.9); r.castShadow = true; g.add(r);
+    } else if (type === "berry") {
+      for (let i = 0; i < 5; i++) addSphere(g, 0.16, mat, Math.cos(i * 1.25) * 0.42, 0.45 + (i % 2) * 0.25, Math.sin(i * 1.25) * 0.42, 1);
+      addSphere(g, 0.4, shared.leafA, 0, 0.25, 0, 1);
+    } else if (type === "mushroom") {
+      addCylinder(g, 0.13, 0.17, 0.5, shared.cream, 0, 0.28, 0, 8);
+      addSphere(g, 0.42, mat, 0, 0.58, 0, 1);
+    } else if (type === "herb" || type === "fiber") {
+      for (let i = 0; i < 5; i++) {
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.85, 4), mat);
+        leaf.position.set(Math.cos(i * 1.25) * 0.28, 0.42, Math.sin(i * 1.25) * 0.28);
+        leaf.rotation.z = (random() - 0.5) * 0.7;
+        leaf.castShadow = true; g.add(leaf);
+      }
+    } else if (type === "clean_water") {
+      const drop = addSphere(g, 0.43, mat, 0, 0.58, 0, 2);
+      drop.scale.set(0.8, 1.2, 0.8);
+    } else if (type === "radio_part" || type === "battery") {
+      addBox(g, 0.65, 0.4, 0.5, mat, 0, 0.42, 0);
+      addBox(g, 0.2, 0.1, 0.14, shared.cream, 0.18, 0.65, 0.02);
+    } else if (type === "cave_crystal") {
+      const crystal = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.3, 6), mat);
+      crystal.position.y = 0.68; crystal.castShadow = true; g.add(crystal);
+    } else if (type === "old_coin") {
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.09, 18), mat);
+      coin.rotation.x = Math.PI / 2; coin.position.y = 0.3; g.add(coin);
+    } else if (type === "research_note") {
+      addBox(g, 0.65, 0.08, 0.48, mat, 0, 0.22, 0);
+    } else {
+      addSphere(g, 0.3, mat, 0, 0.3, 0, 1);
+    }
+    return g;
+  }
+  const addNode = (type, x, z, amount = 1, label = null) => {
+    const group = makeNodeMesh(type);
+    group.position.set(x, heightAt(x, z), z);
+    scene.add(group);
+    nodes.push({
+      id: "node-" + nodes.length, type, x, z, y: heightAt(x,z), amount,
+      label: label || (type.replaceAll("_"," ") + " supply"),
+      mesh: group, active: true, respawnAt: 0, radius: type === "log" ? 2.2 : 1.65
+    });
+    return group;
+  };
+  const resourcePatches = [
+    ["branch", 18],["stone", 15],["berry", 13],["mushroom", 11],["herb", 13],["fiber", 12],["flint", 8],["resin", 6]
+  ];
+  const safeLocations = [
+    [-38, -8],[-60, -22],[-48, 38],[12, 54],[36, 68],[-91, -30],[-103, 58],[96, -12],[55, 81],[-5, -88]
+  ];
+  for (const [type, count] of resourcePatches) {
+    for (let i = 0; i < count; i++) {
+      let x = 0, z = 0, tries = 0;
+      do {
+        const patch = safeLocations[i % safeLocations.length];
+        x = patch[0] + (random() - 0.5) * 21;
+        z = patch[1] + (random() - 0.5) * 21;
+        tries++;
+      } while ((excluded(x,z) || ((x + 17) / 31) ** 2 + ((z + 45) / 34) ** 2 < 1.1) && tries < 18);
+      if (tries < 18) addNode(type, x, z, type === "branch" ? 2 : 1);
+    }
+  }
+  // Fixed story supplies are placed close to recognizable locations.
+  addNode("clean_water", -4, 56, 2, "Clear spring water");
+  addNode("clean_water", -101, 63, 2, "West spring");
+  addNode("radio_part", 5, 31, 1, "Crate of radio components");
+  addNode("radio_part", 70, -70, 1, "Relay maintenance crate");
+  addNode("battery", 30, 2, 1, "Sealed ranger battery");
+  addNode("research_note", 26, 13, 1, "Ranger's field note");
+  addNode("cave_crystal", -71, 50, 2, "Quartz cluster");
+  addNode("old_coin", 50, 72, 1, "Orchard keepsake");
+  addNode("log", -92, -32, 2, "Windfall timber");
+
+  // Ambient wildlife: deer and rabbits wander within their home clearings.
+  const animals = [];
+  const deerMat = new THREE.MeshStandardMaterial({ color: 0x98744d, roughness: 0.9 });
+  const deerLight = new THREE.MeshStandardMaterial({ color: 0xd8c4a1, roughness: 0.95 });
+  const rabbitMat = new THREE.MeshStandardMaterial({ color: 0x8a8173, roughness: 0.95 });
+  function makeDeer(x, z) {
+    const g = new THREE.Group();
+    addBox(g, 0.62, 0.72, 1.35, deerMat, 0, 1.25, 0);
+    addSphere(g, 0.4, deerMat, 0, 1.85, -0.65, 1);
+    addSphere(g, 0.3, deerLight, 0, 1.12, 0.68, 1);
+    for (const dx of [-0.2,0.2]) for (const dz of [-0.46,0.46]) addCylinder(g, 0.075, 0.09, 0.9, deerMat, dx, 0.48, dz, 7);
+    for (const dx of [-0.2,0.2]) {
+      addCylinder(g, 0.035, 0.045, 0.85, deerMat, dx, 2.45, -0.8, 7, 0, -0.25);
+      addCylinder(g, 0.025, 0.03, 0.48, deerMat, dx + (dx < 0 ? -0.2 : 0.2), 2.78, -0.82, 6, 0, dx < 0 ? 0.6 : -0.6);
+    }
+    g.position.set(x, heightAt(x,z), z);
+    scene.add(g);
+    animals.push({ group:g, kind:"deer", homeX:x, homeZ:z, x, z, angle:random()*Math.PI*2, speed:0.6, phase:random()*6 });
+  }
+  function makeRabbit(x, z) {
+    const g = new THREE.Group();
+    addSphere(g, 0.42, rabbitMat, 0, 0.42, 0, 1);
+    addSphere(g, 0.28, rabbitMat, 0, 0.72, -0.33, 1);
+    for (const dx of [-0.16,0.16]) {
+      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.42, 3, 5), rabbitMat);
+      ear.position.set(dx, 1.12, -0.42); ear.rotation.z = dx < 0 ? -0.12 : 0.12; g.add(ear);
+    }
+    g.position.set(x, heightAt(x,z), z);
+    scene.add(g);
+    animals.push({ group:g, kind:"rabbit", homeX:x, homeZ:z, x, z, angle:random()*Math.PI*2, speed:0.8, phase:random()*6 });
+  }
+  for (const p of [[-48,18],[-53,22],[-43,12],[58,82],[61,76]]) makeDeer(p[0],p[1]);
+  for (const p of [[-60,-12],[-67,-18],[-39,37],[14,60],[93,-16],[51,66]]) makeRabbit(p[0],p[1]);
+
+  // A few distinct field props make the world feel lived in.
+  for (let i = 0; i < 26; i++) {
+    const x = (random() - 0.5) * 240, z = (random() - 0.5) * 240;
+    if (excluded(x,z)) continue;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x8c8972, roughness: 1 });
+    const stump = new THREE.Group();
+    addCylinder(stump, 0.55, 0.68, 0.8, shared.trunk, 0, 0.4, 0, 12);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.05,12), mat);
+    top.position.y = 0.82; stump.add(top);
+    stump.position.set(x,heightAt(x,z),z);
+    scene.add(stump);
+    addCollider(x,z,0.62,"stump");
+  }
+
+  // Low-detail but legible cabin smoke, a small solar glint, and a few directional trail stones.
+  const smokeMat = new THREE.MeshBasicMaterial({ color: 0xb9c5c0, transparent: true, opacity: 0.13, depthWrite: false });
+  const smoke = [];
+  for (let i = 0; i < 5; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.5 + i * 0.12, 10, 8), smokeMat);
+    puff.position.set(cabinX - 3.8, cabinY + 7 + i * 1.5, cabinZ - 2.8);
+    scene.add(puff);
+    smoke.push(puff);
+  }
+
+  const buildPieces = [];
+  function addBuilt(type, x, z) {
+    const group = new THREE.Group();
+    const y = heightAt(x,z);
+    if (type === "campfire") {
+      for (let i = 0; i < 4; i++) {
+        const log = addCylinder(group,0.17,0.2,2.2,shared.trunk,0,0.22,0,8,Math.PI/2,0);
+        log.rotation.y = i * Math.PI/2;
+      }
+      const emberMat = new THREE.MeshStandardMaterial({ color:0xff8d38, emissive:0xb94d16, emissiveIntensity:1.2 });
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.45,1.4,8),emberMat);
+      flame.position.y = 0.95; group.add(flame);
+      const light = new THREE.PointLight(0xffa35c,1.4,13,2);
+      light.position.y = 1.1; group.add(light);
+    } else if (type === "lean_to") {
+      for (let i = -1; i <= 1; i += 2) {
+        const pole = addCylinder(group,0.09,0.12,3.5,shared.wood,i*2.1,1.65,0,8,0,0.45);
+        pole.rotation.z = i * 0.25;
+      }
+      const tarp = new THREE.Mesh(new THREE.BoxGeometry(4.5,0.14,3.5),shared.canvas);
+      tarp.position.set(0,2.7,-0.3); tarp.rotation.z = -0.35; tarp.castShadow = true; group.add(tarp);
+      addBox(group,4.1,0.18,0.18,shared.wood,0,0.3,1.2);
+    } else if (type === "workbench") {
+      addBox(group,3.0,0.22,1.35,shared.wood,0,1.15,0);
+      for (const x0 of [-1.25,1.25]) for (const z0 of [-0.48,0.48]) addBox(group,0.18,1.1,0.18,shared.woodDark,x0,0.55,z0);
+      addBox(group,1.2,0.55,0.12,shared.metal,0,1.5,-0.45);
+    } else if (type === "rain_collector") {
+      addBox(group,2.3,0.16,2.3,shared.canvas,0,2.4,0);
+      addCylinder(group,0.12,0.18,2.35,shared.wood,0,1.2,0,8);
+      const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.62,0.6,16),shared.metal);
+      tub.position.set(0,0.32,0); group.add(tub);
+    }
+    group.position.set(x,y,z);
+    scene.add(group);
+    buildPieces.push({ type, x, z, mesh:group });
+    addCollider(x,z,type === "campfire" ? 1.5 : 2.2,type);
+    return group;
+  }
+
+  let weather = "Clear";
+  function setWeather(next) {
+    weather = next;
+    if (next === "Rain") {
+      scene.fog.density = 0.0058;
+      hemi.intensity = 1.0;
+      sun.intensity = 0.8;
+    } else if (next === "Overcast") {
+      scene.fog.density = 0.0045;
+      hemi.intensity = 1.0;
+      sun.intensity = 1.35;
+    } else {
+      scene.fog.density = 0.0033;
+      hemi.intensity = 1.35;
+      sun.intensity = 2.1;
+    }
+  }
+
+  function update(dt, worldTime, playerPosition) {
+    water.position.y = 1.08 + Math.sin(worldTime * 0.0014) * 0.035;
+    water.material.opacity = 0.76 + Math.sin(worldTime * 0.001) * 0.035;
+    for (let i = 0; i < smoke.length; i++) {
+      const puff = smoke[i];
+      puff.position.y = cabinY + 7 + i * 1.45 + Math.sin(worldTime * 0.0008 + i) * 0.35;
+      puff.position.x = cabinX - 3.8 + Math.sin(worldTime * 0.0004 + i * 1.4) * 0.55;
+      puff.scale.setScalar(0.75 + ((Math.sin(worldTime * 0.0005 + i) + 1) * 0.18));
+    }
+    for (const animal of animals) {
+      const dx = animal.x - playerPosition.x;
+      const dz = animal.z - playerPosition.z;
+      const distance = Math.hypot(dx,dz);
+      if (distance < (animal.kind === "deer" ? 12 : 7)) {
+        animal.angle = Math.atan2(-dz,-dx);
+        animal.speed = animal.kind === "deer" ? 3.4 : 2.4;
+      } else {
+        animal.speed = animal.kind === "deer" ? 0.55 : 0.7;
+        animal.angle += Math.sin(worldTime * 0.0002 + animal.phase) * dt * 0.12;
+        const homeDistance = Math.hypot(animal.x - animal.homeX, animal.z - animal.homeZ);
+        if (homeDistance > 10) animal.angle = Math.atan2(animal.homeZ-animal.z,animal.homeX-animal.x);
+      }
+      animal.x += Math.cos(animal.angle) * animal.speed * dt;
+      animal.z += Math.sin(animal.angle) * animal.speed * dt;
+      animal.group.position.set(animal.x,heightAt(animal.x,animal.z),animal.z);
+      animal.group.rotation.y = -animal.angle + Math.PI/2;
+      animal.group.position.y += Math.abs(Math.sin(worldTime * 0.006 + animal.phase)) * (animal.kind === "deer" ? 0.035 : 0.07);
+    }
+  }
+
+  function nearby(player, maxDistance = 4.5) {
+    let best = null;
+    let bestDistance = maxDistance;
+    for (const node of nodes) {
+      if (!node.active) continue;
+      const d = Math.hypot(player.x-node.x, player.z-node.z);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = { kind:"node", data:node, distance:d, label:"Gather " + node.label };
+      }
+    }
+    for (const landmark of landmarks) {
+      const d = Math.hypot(player.x-landmark.x, player.z-landmark.z);
+      if (d < Math.min(maxDistance + 1, landmark.radius * 0.65) && d < bestDistance + 0.15) {
+        bestDistance = d;
+        best = { kind:"landmark", data:landmark, distance:d, label:"Inspect " + landmark.name };
+      }
+    }
+    for (const piece of buildPieces) {
+      const d = Math.hypot(player.x-piece.x,player.z-piece.z);
+      if (d < maxDistance && d < bestDistance) {
+        bestDistance=d; best={kind:"build",data:piece,distance:d,label:"Use " + piece.type.replaceAll("_"," ")};
+      }
+    }
+    return best;
+  }
+
+  function collectNode(node, now) {
+    if (!node || !node.active) return false;
+    node.active = false;
+    node.mesh.visible = false;
+    node.respawnAt = now + (node.type === "radio_part" || node.type === "battery" ? 99999999 : 150);
+    return true;
+  }
+  function respawnNodes(now) {
+    for (const node of nodes) {
+      if (!node.active && now >= node.respawnAt) {
+        node.active = true;
+        node.mesh.visible = true;
+      }
+    }
+  }
+
+  function updateDaylight(hours) {
+    const angle = ((hours - 6) / 24) * Math.PI * 2;
+    const daylight = Math.max(0,Math.sin(angle));
+    const twilight = Math.max(0,1-Math.abs(hours-6)/2)*0.22 + Math.max(0,1-Math.abs(hours-18)/2)*0.22;
+    sun.position.set(Math.cos(angle)*110,18+daylight*110,Math.sin(angle)*80);
+    sun.intensity = 0.2 + daylight * (weather === "Rain" ? 0.48 : weather === "Overcast" ? 0.8 : 1.75) + twilight;
+    hemi.intensity = 0.25 + daylight * (weather === "Rain" ? 0.7 : 1.05);
+    const night = 1-daylight;
+    const skyColor = new THREE.Color().setRGB(
+      0.055 + daylight*0.55,
+      0.085 + daylight*0.62,
+      0.11 + daylight*0.62
+    );
+    scene.background = skyColor;
+    scene.fog.color.copy(skyColor);
+    scene.fog.density = (weather === "Rain" ? 0.005 : weather === "Overcast" ? 0.0041 : 0.0031) + night*0.001;
+  }
+
+  function getGroundHeight(x,z) { return heightAt(x,z); }
+
+  return {
+    terrain, colliders, nodes, landmarks, animals, buildPieces,
+    heightAt, getGroundHeight, nearby, collectNode, respawnNodes,
+    update, setWeather, updateDaylight, addBuilt, landmarkMeshes, worldObjects,
+    bounds: 128, weather: () => weather, sun, hemi
+  };
+}
