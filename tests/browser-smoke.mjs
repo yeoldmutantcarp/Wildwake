@@ -113,6 +113,33 @@ try{
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>document.querySelector("#panel-layer").classList.contains("hidden"));
 
+  const campsite=await page.evaluate(()=>window.__WILDWAKE_QA__.prepareRestTest());
+  assert.ok(campsite,"Browser QA should find a safe place to test a campfire.");
+  const beforeRest=await page.evaluate(()=>({
+    gameHours:window.__WILDWAKE_QA__.gameHours,
+    warmth:window.__WILDWAKE_QA__.warmth,
+    health:window.__WILDWAKE_QA__.health,
+    hunger:window.__WILDWAKE_QA__.hunger,
+    thirst:window.__WILDWAKE_QA__.thirst,
+    stamina:window.__WILDWAKE_QA__.stamina,
+    nearby:window.__WILDWAKE_QA__.nearby
+  }));
+  assert.equal(beforeRest.nearby?.kind,"build","The nearby E interaction should target the placed campfire.");
+  assert.equal(beforeRest.nearby?.id,"campfire","The test campfire should be the closest interactable object.");
+  await page.keyboard.press("e");
+  const afterRest=await page.evaluate(()=>({
+    gameHours:window.__WILDWAKE_QA__.gameHours,
+    warmth:window.__WILDWAKE_QA__.warmth,
+    health:window.__WILDWAKE_QA__.health,
+    hunger:window.__WILDWAKE_QA__.hunger,
+    thirst:window.__WILDWAKE_QA__.thirst,
+    stamina:window.__WILDWAKE_QA__.stamina
+  }));
+  assert.ok(Math.abs(afterRest.gameHours-beforeRest.gameHours-0.5)<0.001,"Rest should advance the clock by 30 in-game minutes.");
+  assert.ok(afterRest.warmth>beforeRest.warmth,"Resting beside a campfire should restore warmth.");
+  assert.ok(afterRest.health>beforeRest.health,"Rest should restore some health when hunger and hydration are adequate.");
+  assert.ok(afterRest.hunger<beforeRest.hunger&&afterRest.thirst<beforeRest.thirst,"Time spent resting should consume small amounts of food and water.");
+  assert.equal(afterRest.stamina,100,"Rest should fully restore stamina.");
   await page.evaluate(()=>window.__WILDWAKE_QA__.save());
   const saved=await page.evaluate(()=>window.__WILDWAKE_QA__.saveState);
   assert.equal(saved.version,2,"The current save schema should be written.");
