@@ -60,7 +60,6 @@ let saveTimer = 0;
 let toastTimer = null;
 let worldTimeSeconds = 0;
 let firePositions = [];
-let panelReturnLock = false;
 
 const countItem = (id) => inventory[id] || 0;
 const addItem = (id,amount=1) => {
@@ -246,14 +245,11 @@ function openPanel(type) {
   activePanel = type;
   activeTab = type === "inventory" ? "All" : type === "journal" ? "All" : type === "crafting" ? "Recipes" : type === "build" ? "Structures" : type === "map" ? "Map" : "Features";
   panelLayer.classList.remove("hidden");
-  panelReturnLock = false;
   renderPanel();
 }
 function closePanel() {
   panelLayer.classList.add("hidden");
   activePanel = null;
-  if (panelReturnLock) canvas.requestPointerLock?.();
-  panelReturnLock = false;
 }
 function canCraft(recipe) {
   return Object.entries(recipe.ingredients).every(([id,amount]) => countItem(id) >= amount);
@@ -580,7 +576,6 @@ $("save-button").addEventListener("click",() => saveGame(true));
 $("panel-close").addEventListener("click",closePanel);
 panelLayer.querySelector(".panel-scrim").addEventListener("click",closePanel);
 document.querySelectorAll("[data-panel]").forEach((button)=>button.addEventListener("click",()=>openPanel(button.dataset.panel)));
-$("resume-button").addEventListener("click",() => { if(gameStarted) toast("Back into the wild."); });
 
 function onKeyDown(event) {
   const key=event.key.toLowerCase();
