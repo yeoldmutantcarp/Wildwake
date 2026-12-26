@@ -18,8 +18,8 @@ export function buildWorld(THREE, scene, game) {
   };
   const pbr = createWorldMaterials(THREE);
   const groundMat = pbr.ground;
-  const terrainSize = 420;
-  const segments = 280;
+  const terrainSize = 280;
+  const segments = 210;
   const positions = [];
   const uvs = [];
   const indices = [];
