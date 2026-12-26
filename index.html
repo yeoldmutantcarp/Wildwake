@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b19">
+  <meta name="description" content="Wildwake: Echoes of the Forgotten — a third-person 3D wilderness survival story.">
+  <title>Wildwake: Echoes of the Forgotten</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game-root">
+    <canvas id="game-canvas" aria-label="Wildwake 3D game world"></canvas>
+
+    <section id="title-screen" class="screen screen-visible">
+      <div class="title-backdrop"></div>
+      <div class="title-content">
+        <div class="eyebrow"><span class="eyebrow-line"></span> AN OPEN-WORLD SURVIVAL STORY <span class="eyebrow-line"></span></div>
+        <div class="game-mark">W</div>
+        <h1>WILDWAKE</h1>
+        <p class="subtitle">ECHOES OF THE FORGOTTEN</p>
+        <p class="title-copy">A storm has erased the way home. The valley remembers more than it reveals.</p>
+        <button id="play-button" class="primary-button">ENTER THE WILDERNESS <span>→</span></button>
+        <button id="continue-button" class="text-button" hidden>CONTINUE JOURNEY</button>
+        <p class="title-foot">GREYWAKE VALLEY · FIELD EXPEDITION 07</p>
+      </div>
+      <div class="title-bottom"><span>WILDLANDS EXPEDITION ARCHIVE</span><span>BUILD 0.1.0 · WEB EDITION</span></div>
+    </section>
+
+    <section id="loading-screen" class="screen">
+      <div class="loading-card">
+        <div class="loading-symbol">W</div>
+        <h2>Preparing the valley</h2>
+        <p id="loading-label">Waking the forest…</p>
+        <div class="loading-track"><span id="loading-progress"></span></div>
+      </div>
+    </section>
+
+    <section id="hud" class="hud hidden">
+      <header class="topbar">
+        <div class="brand-small"><span class="brand-icon">W</span><div><strong>WILDWAKE</strong><small>GREYWAKE VALLEY</small></div></div>
+        <div class="world-readout"><span id="weather-icon">☀</span><span id="weather-label">CLEAR</span><i></i><span id="time-label">08:00</span><i></i><span id="day-label">DAY 1</span></div>
+        <div class="top-actions">
+          <button class="icon-button" data-panel="map" title="Map (M)">⌖</button>
+          <button class="icon-button" data-panel="journal" title="Journal (J)">▤</button>
+          <button class="icon-button" data-panel="inventory" title="Inventory (I)">▦</button>
+          <button class="icon-button" id="pause-button" title="Pause (Esc)">Ⅱ</button>
+        </div>
+      </header>
+
+      <aside class="status-stack">
+        <div class="status-card"><div class="status-heading"><span>HEALTH</span><b id="health-value">100</b></div><div class="status-meter"><span id="health-bar" class="health-fill"></span></div></div>
+        <div class="status-card"><div class="status-heading"><span>STAMINA</span><b id="stamina-value">100</b></div><div class="status-meter"><span id="stamina-bar" class="stamina-fill"></span></div></div>
+        <div class="status-card"><div class="status-heading"><span>HUNGER</span><b id="hunger-value">100</b></div><div class="status-meter"><span id="hunger-bar" class="hunger-fill"></span></div></div>
+        <div class="status-card"><div class="status-heading"><span>HYDRATION</span><b id="thirst-value">100</b></div><div class="status-meter"><span id="thirst-bar" class="thirst-fill"></span></div></div>
+        <div class="status-card"><div class="status-heading"><span>BODY TEMP</span><b id="warmth-value">WARM</b></div><div class="status-meter"><span id="warmth-bar" class="warmth-fill"></span></div></div>
+      </aside>
+
+      <div class="quest-tracker" id="quest-tracker"><div class="tracker-kicker">CURRENT OBJECTIVE</div><strong id="tracked-title">A Signal in the Static</strong><p id="tracked-description">Find the damaged emergency radio near the crash site.</p><div class="tracker-progress"><span id="tracked-progress"></span></div><small id="tracked-count">0 / 1</small></div>
+
+      <div class="interaction-prompt hidden" id="interaction-prompt"><kbd>E</kbd><span id="interaction-label">Gather branch</span></div>
+      <div class="center-reticle"></div>
+
+      <div class="bottom-hud">
+        <div class="quick-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SHIFT</kbd><span>SPRINT</span><i></i><kbd>SPACE</kbd><span>JUMP</span></div>
+        <div class="quick-tools"><button data-panel="inventory"><span>▦</span> <b>I</b> BAG</button><button data-panel="crafting"><span>⚒</span> <b>C</b> CRAFT</button><button data-panel="build"><span>⌂</span> <b>B</b> BUILD</button></div>
+      </div>
+
+      <div id="toast-stack" class="toast-stack"></div>
+      <div class="save-indicator" id="save-indicator">● SAVED</div>
+    </section>
+
+    <section id="panel-layer" class="panel-layer hidden">
+      <div class="panel-scrim"></div>
+      <article class="game-panel" id="game-panel">
+        <header class="panel-header"><div><span class="panel-kicker" id="panel-kicker">FIELD ARCHIVE</span><h2 id="panel-title">Inventory</h2></div><button id="panel-close" class="close-button" aria-label="Close">×</button></header>
+        <div class="panel-tabs" id="panel-tabs"></div>
+        <div class="panel-content" id="panel-content"></div>
+        <footer class="panel-footer"><span>GREYWAKE FIELD KIT</span><span>ESC TO CLOSE</span></footer>
+      </article>
+    </section>
+
+    <section id="pause-screen" class="screen">
+      <div class="pause-card">
+        <div class="eyebrow">EXPEDITION PAUSED</div>
+        <h2>Take a breath.</h2>
+        <p>The valley will be here when you're ready.</p>
+        <button id="resume-button" class="primary-button">RESUME EXPEDITION <span>→</span></button>
+        <button id="save-button" class="text-button">SAVE JOURNEY</button>
+      </div>
+    </section>
+
+    <div id="damage-vignette"></div>
+    <div id="screen-reader" class="sr-only" aria-live="polite"></div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
