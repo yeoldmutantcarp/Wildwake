@@ -1,12 +1,12 @@
 export function createIsometricCamera(THREE,camera) {
   const target=new THREE.Vector3();
   const desired=new THREE.Vector3();
-  const offset=new THREE.Vector3(32,42,32);
+  const offset=new THREE.Vector3(30,32,30);
   const lookTarget=new THREE.Vector3();
   const smoothing=9.5;
   let zoom=1;
   let aspect=window.innerWidth/window.innerHeight;
-  const baseHeight=48;
+  const baseHeight=42.5;
 
   camera.up.set(0,1,0);
   camera.near=0.1;
