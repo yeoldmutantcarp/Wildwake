@@ -68,23 +68,31 @@ function paintGround(size,seed) {
       const detail=valueNoise(u,v,92,seed+11);
       const grain=valueNoise(u,v,220,seed+22);
       const damp=valueNoise(u,v,10,seed+33);
+      const litterNoise=valueNoise(u,v,24,seed+44);
+      const needleNoise=valueNoise(u,v,41,seed+55);
       const path=smooth(0.42,0.82,broad);
-      const moss=smooth(0.58,0.89,damp);
-      const soil=smooth(0.70,0.93,detail);
-      const green=[50,86,44];
-      const bright=[88,130,66];
-      const earth=[103,86,59];
-      const wet=[44,78,58];
+      const moss=smooth(0.54,0.87,damp);
+      const soil=smooth(0.68,0.92,detail);
+      const litter=smooth(0.64,0.91,litterNoise)*(1-moss*.48);
+      const needles=smooth(0.58,0.9,needleNoise)*(1-soil*.5);
+      const green=[54,91,45];
+      const bright=[91,137,67];
+      const earth=[103,83,57];
+      const wet=[48,83,58];
+      const pineNeedles=[68,73,43];
+      const leafLitter=[127,101,63];
       const palette=[
         green[0]+(bright[0]-green[0])*moss,
         green[1]+(bright[1]-green[1])*moss,
         green[2]+(bright[2]-green[2])*moss
       ];
       for(let k=0;k<3;k++){
-        palette[k]=palette[k]*(1-soil*0.55)+(earth[k])*soil*0.55;
-        palette[k]=palette[k]*(1-path*0.18)+wet[k]*path*0.18;
+        palette[k]=palette[k]*(1-soil*.52)+earth[k]*soil*.52;
+        palette[k]=palette[k]*(1-path*.16)+wet[k]*path*.16;
+        palette[k]=palette[k]*(1-needles*.26)+pineNeedles[k]*needles*.26;
+        palette[k]=palette[k]*(1-litter*.2)+leafLitter[k]*litter*.2;
       }
-      const fleck=(grain-0.5)*17+(detail-0.5)*11;
+      const fleck=(grain-0.5)*19+(detail-0.5)*13;
       const index=(y*size+x)*4;
       image.data[index]=clamp(palette[0]+fleck,0,255);
       image.data[index+1]=clamp(palette[1]+fleck,0,255);
@@ -100,6 +108,36 @@ function paintGround(size,seed) {
     const green=rand()>0.54;
     ctx.fillStyle=green?"rgba(129,151,77,"+(0.08+rand()*0.2)+")":"rgba(28,39,25,"+(0.08+rand()*0.16)+")";
     ctx.beginPath();ctx.ellipse(x,y,radius,radius*(0.5+rand()),rand()*Math.PI,0,Math.PI*2);ctx.fill();
+  }
+  // Small leaf fragments and pine-needle groups break up the tiled colour field.
+  const litterColours=[
+    "rgba(155,116,68,.30)","rgba(113,92,55,.28)",
+    "rgba(183,147,83,.22)","rgba(82,105,53,.24)"
+  ];
+  for(let i=0;i<1450;i++){
+    const x=rand()*size,y=rand()*size;
+    const length=2.2+rand()*6.2;
+    const width=.65+rand()*1.5;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(rand()*Math.PI);
+    ctx.fillStyle=litterColours[Math.floor(rand()*litterColours.length)];
+    ctx.beginPath();
+    ctx.moveTo(-length*.5,0);
+    ctx.quadraticCurveTo(-length*.12,-width*1.6,length*.5,0);
+    ctx.quadraticCurveTo(-length*.12,width*1.6,-length*.5,0);
+    ctx.fill();
+    ctx.restore();
+  }
+  for(let i=0;i<1050;i++){
+    const x=rand()*size,y=rand()*size;
+    const length=3+rand()*14;
+    ctx.strokeStyle=rand()>.52?"rgba(44,75,38,.26)":"rgba(143,138,79,.18)";
+    ctx.lineWidth=.45+rand()*.6;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+(rand()-.5)*length,y+(rand()-.5)*length*.32);
+    ctx.stroke();
   }
   for(let i=0;i<620;i++){
     const x=rand()*size,y=rand()*size;
