@@ -695,6 +695,9 @@ if(new URLSearchParams(window.location.search).has("qa")){
     value:Object.freeze({
       get ready(){return camera.isOrthographicCamera&&world.interactables.length===3;},
       get gameStarted(){return gameStarted;},
+      get paused(){return paused;},
+      get activePanel(){return activePanel;},
+      get inputW(){return player.isInputDown("w");},
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
       get cameraDirection(){return cameraRig.direction.toArray();},
