@@ -51,8 +51,6 @@ try{
   await page.waitForFunction(()=>!document.querySelector("#hud").classList.contains("hidden"),null,{timeout:10000});
   await page.waitForTimeout(750);
   await page.screenshot({path:resolve(artifacts,"wildwake-start-gameplay.png")});
-  console.log("Ground boundary probes",JSON.stringify(await page.evaluate(()=>window.__WILDWAKE_QA__.probeGroundGrid([[1000,650],[1100,700],[1200,650],[1250,700],[1300,750],[1350,800],[1400,850],[1200,800],[1400,650],[1380,880],[1435,895],[1439,899]]))));
-  await page.screenshot({path:resolve(artifacts,"wildwake-after-ground-probe.png")});
 
   const firstTarget=await page.evaluate(()=>window.__WILDWAKE_QA__.nearby);
   assert.equal(firstTarget?.id,"crash-radio","The start area should expose the damaged emergency radio.");
@@ -140,6 +138,7 @@ try{
   assert.ok(afterRest.health>beforeRest.health,"Rest should restore some health when hunger and hydration are adequate.");
   assert.ok(afterRest.hunger<beforeRest.hunger&&afterRest.thirst<beforeRest.thirst,"Time spent resting should consume small amounts of food and water.");
   assert.equal(afterRest.stamina,100,"Rest should fully restore stamina.");
+  console.log("Campsite rest passed",JSON.stringify({campsite,beforeRest,afterRest}));
   await page.evaluate(()=>window.__WILDWAKE_QA__.save());
   const saved=await page.evaluate(()=>window.__WILDWAKE_QA__.saveState);
   assert.equal(saved.version,2,"The current save schema should be written.");
