@@ -25,3 +25,16 @@ jobs:
           done
       - name: Validate catalogue and camera contracts
         run: npm test
+      - name: Install Playwright Chromium for browser QA
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Run browser gameplay smoke test
+        run: node tests/browser-smoke.mjs
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wildwake-browser-qa
+          path: artifacts/
+          if-no-files-found: ignore
