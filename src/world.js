@@ -982,11 +982,10 @@ export function buildWorld(THREE, scene, game) {
       }
     }
     for(const entry of interactables){
-      if(entry.used)continue;
       const d=Math.hypot(player.x-entry.x,player.z-entry.z);
       if(d<maxDistance&&d<bestDistance){
         bestDistance=d;
-        best={kind:"interactable",data:entry,distance:d,label:"Inspect "+entry.title};
+        best={kind:"interactable",data:entry,distance:d,label:(entry.used?"Reinspect ":"Inspect ")+entry.title};
       }
     }
     return best;
@@ -1009,11 +1008,12 @@ export function buildWorld(THREE, scene, game) {
   }
 
   function interact(entry){
-    if(!entry||entry.used)return null;
+    if(!entry)return null;
     const found=interactables.find(item=>item.id===entry.id);
-    if(!found||found.used)return null;
+    if(!found)return null;
+    const firstVisit=!found.used;
     found.used=true;
-    return {id:found.id,message:found.message};
+    return {id:found.id,message:found.message,firstVisit};
   }
   function setInteracted(ids=[]){
     const used=new Set(Array.isArray(ids)?ids:[]);
