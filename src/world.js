@@ -238,9 +238,11 @@ export function buildWorld(THREE, scene, game) {
       const normalX=-tangent.z;
       const normalZ=tangent.x;
       const waterWidth=2.0+Math.sin(t*Math.PI*9)*0.42;
-      const marginWidth=1.05+Math.sin(t*Math.PI*13+side)*0.28;
-      const innerX=centre.x+normalX*waterWidth*side;
-      const innerZ=centre.z+normalZ*waterWidth*side;
+      const edgeNoise=Math.sin(t*Math.PI*17+side*1.7)*.24+Math.sin(t*Math.PI*31+side*.8)*.13;
+      const marginWidth=1.62+Math.sin(t*Math.PI*13+side)*.42+edgeNoise;
+      const innerWidth=waterWidth-.16+Math.sin(t*Math.PI*23+side)*.08;
+      const innerX=centre.x+normalX*innerWidth*side;
+      const innerZ=centre.z+normalZ*innerWidth*side;
       const outerX=centre.x+normalX*(waterWidth+marginWidth)*side;
       const outerZ=centre.z+normalZ*(waterWidth+marginWidth)*side;
       bankPositions.push(innerX,heightAt(innerX,innerZ)+0.055,innerZ);
@@ -270,12 +272,12 @@ export function buildWorld(THREE, scene, game) {
 
   // Small scattered stones create a readable transition from gravel to water.
   const pebbleGeo=new THREE.DodecahedronGeometry(.5,0);
-  const pebbleMesh=new THREE.InstancedMesh(pebbleGeo,pbr.rock,150);
+  const pebbleMesh=new THREE.InstancedMesh(pebbleGeo,pbr.rock,220);
   pebbleMesh.name="Creekside pebbles";
   pebbleMesh.castShadow=false;
   pebbleMesh.receiveShadow=false;
   const pebbleTransform=new THREE.Object3D();
-  for(let index=0;index<150;index++){
+  for(let index=0;index<220;index++){
     const t=.025+random()*.95;
     const centre=creekCurve.getPointAt(t);
     const tangent=creekCurve.getTangentAt(t);
