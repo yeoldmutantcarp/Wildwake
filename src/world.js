@@ -1,4 +1,5 @@
 import { LANDMARKS } from "./content.js";
+import { createWorldMaterials } from "./graphics/materials.js";
 
 export function buildWorld(THREE, scene, game) {
   let seed = 702614;
@@ -15,53 +16,20 @@ export function buildWorld(THREE, scene, game) {
     const lakeBlend = Math.exp(-(((x + 17) / 25) ** 2 + ((z + 45) / 29) ** 2));
     return base + ridgeA + ridgeB + ridgeC - lakeBlend * 4.5;
   };
-  const makeNoiseTexture = (low, high, repeatX, repeatY) => {
-    const size = 256;
-    const canvas = document.createElement("canvas");
-    canvas.width = size; canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    const pixels = ctx.createImageData(size,size);
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const n = low + random() * (high - low);
-      const grain = (random() - 0.5) * 7;
-      const value = Math.max(0,Math.min(255,n*255+grain));
-      pixels.data[i] = value; pixels.data[i+1] = value; pixels.data[i+2] = value; pixels.data[i+3] = 255;
-    }
-    ctx.putImageData(pixels,0,0);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.wrapS = THREE.RepeatWrapping; texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(repeatX,repeatY);
-    texture.anisotropy = 4;
-    return texture;
-  };
-  const soilTexture = makeNoiseTexture(0.82,1.0,30,30);
-  const barkTexture = makeNoiseTexture(0.72,1.0,2,5);
-  const stoneTexture = makeNoiseTexture(0.76,1.0,2,2);
-  const leafTexture = makeNoiseTexture(0.84,1.0,3,3);
-  const groundMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff, map:soilTexture, vertexColors: true, roughness: 1, metalness: 0
-  });
+  const pbr = createWorldMaterials(THREE);
+  const groundMat = pbr.ground;
   const terrainSize = 280;
   const segments = 150;
   const positions = [];
-  const colors = [];
+  const uvs = [];
   const indices = [];
-  const color = new THREE.Color();
   for (let iz = 0; iz <= segments; iz++) {
     for (let ix = 0; ix <= segments; ix++) {
       const x = (ix / segments - 0.5) * terrainSize;
       const z = (iz / segments - 0.5) * terrainSize;
       const y = heightAt(x, z);
       positions.push(x, y, z);
-      const moisture = (Math.sin(x * 0.14) + Math.cos(z * 0.12) + 2) / 4;
-      const slopeTint = Math.max(0, (y - 5) / 12);
-      color.setRGB(
-        0.19 + moisture * 0.055 - slopeTint * 0.025,
-        0.27 + moisture * 0.09 - slopeTint * 0.09,
-        0.17 + moisture * 0.045 + slopeTint * 0.015
-      );
-      colors.push(color.r, color.g, color.b);
+      uvs.push(ix/segments,iz/segments);
       if (ix < segments && iz < segments) {
         const a = iz * (segments + 1) + ix;
         const b = a + 1;
@@ -73,7 +41,7 @@ export function buildWorld(THREE, scene, game) {
   }
   const terrainGeo = new THREE.BufferGeometry();
   terrainGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  terrainGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  terrainGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   terrainGeo.setIndex(indices);
   terrainGeo.computeVertexNormals();
   const terrain = new THREE.Mesh(terrainGeo, groundMat);
@@ -106,21 +74,27 @@ export function buildWorld(THREE, scene, game) {
   const landmarkMeshes = {};
   const worldObjects = [];
   const shared = {
-    trunk: new THREE.MeshStandardMaterial({ color: 0x5a4433, map:barkTexture, roughness: 0.95 }),
-    trunkLight: new THREE.MeshStandardMaterial({ color: 0x72563c, map:barkTexture, roughness: 0.92 }),
-    leafA: new THREE.MeshStandardMaterial({ color: 0x3d6544, map:leafTexture, roughness: 0.92 }),
-    leafB: new THREE.MeshStandardMaterial({ color: 0x55794c, map:leafTexture, roughness: 0.94 }),
-    leafC: new THREE.MeshStandardMaterial({ color: 0x6d8250, map:leafTexture, roughness: 0.95 }),
-    rock: new THREE.MeshStandardMaterial({ color: 0x777c70, map:stoneTexture, roughness: 1 }),
-    darkRock: new THREE.MeshStandardMaterial({ color: 0x4c5852, map:stoneTexture, roughness: 1 }),
-    wood: new THREE.MeshStandardMaterial({ color: 0x71583d, roughness: 0.9 }),
-    woodDark: new THREE.MeshStandardMaterial({ color: 0x473c2f, roughness: 0.93 }),
-    metal: new THREE.MeshStandardMaterial({ color: 0x687a78, roughness: 0.48, metalness: 0.62 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x9fc5c2, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.72 }),
-    water: new THREE.MeshStandardMaterial({ color: 0x4e8991, roughness: 0.2, metalness: 0.12, transparent: true, opacity: 0.8 }),
-    cream: new THREE.MeshStandardMaterial({ color: 0xc9b88e, roughness: 0.9 }),
-    canvas: new THREE.MeshStandardMaterial({ color: 0x8d9978, roughness: 0.95, side: THREE.DoubleSide })
+    trunk: pbr.bark,
+    trunkLight: pbr.bark.clone(),
+    leafA: pbr.leaves.clone(),
+    leafB: pbr.leaves.clone(),
+    leafC: pbr.leaves.clone(),
+    rock: pbr.rock,
+    darkRock: pbr.rock.clone(),
+    wood: pbr.wood,
+    woodDark: pbr.wood.clone(),
+    metal: new THREE.MeshStandardMaterial({ color:0x687a78,roughness:.48,metalness:.62 }),
+    glass: new THREE.MeshPhysicalMaterial({ color:0x9fc5c2,roughness:.16,metalness:.08,transparent:true,opacity:.7,clearcoat:.55 }),
+    water: pbr.water,
+    cream: new THREE.MeshStandardMaterial({ color:0xc9b88e,roughness:.9 }),
+    canvas: new THREE.MeshStandardMaterial({ color:0x8d9978,roughness:.95,side:THREE.DoubleSide })
   };
+  shared.trunkLight.color.setHex(0xceb08a);
+  shared.leafA.color.setHex(0xb5d19a);
+  shared.leafB.color.setHex(0xd0dfaa);
+  shared.leafC.color.setHex(0x9ab879);
+  shared.darkRock.color.setHex(0x9ba69a);
+  shared.woodDark.color.setHex(0x715b43);
   const addCollider = (x, z, radius, label = "obstacle") => colliders.push({ x, z, radius, label });
   const addBox = (parent, w, h, d, material, x, y, z, rotY = 0) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -188,41 +162,81 @@ export function buildWorld(THREE, scene, game) {
   scene.add(creekMesh);
 
   // Forest floor details use shared geometries and materials to keep the world efficient.
-  const trunkGeo = new THREE.CylinderGeometry(0.25, 0.48, 5.6, 12, 1);
-  const crownGeo = new THREE.IcosahedronGeometry(2.45, 2);
-  const branchGeo = new THREE.CylinderGeometry(0.08, 0.14, 2.25, 7);
-  function makeTree(x, z, broad = false) {
-    const group = new THREE.Group();
-    const y = heightAt(x, z);
-    const trunk = new THREE.Mesh(trunkGeo, broad ? shared.trunkLight : shared.trunk);
-    trunk.position.y = 2.75;
-    trunk.castShadow = true;
-    trunk.receiveShadow = true;
+  const trunkGeo = new THREE.CylinderGeometry(.28,.52,8.4,18,3);
+  const crownGeo = new THREE.IcosahedronGeometry(1.65,2);
+  const branchGeo = new THREE.CylinderGeometry(.055,.13,2.6,9,1);
+  const pineTierGeo = new THREE.ConeGeometry(2.25,4.2,12,3);
+  const rootGeo = new THREE.ConeGeometry(.34,1.8,9,1);
+  function makeTree(x,z,broad=false) {
+    const group=new THREE.Group();
+    const y=heightAt(x,z);
+    const scale=.82+random()*.56;
+    const trunk=new THREE.Mesh(trunkGeo,broad?shared.trunkLight:shared.trunk);
+    trunk.position.y=4.15;
+    trunk.scale.setScalar(scale);
+    trunk.castShadow=true;
+    trunk.receiveShadow=true;
     group.add(trunk);
-    const palette = broad ? [shared.leafB, shared.leafC] : [shared.leafA, shared.leafB];
-    const crownCount = broad ? 5 : 4;
-    for (let i = 0; i < crownCount; i++) {
-      const crown = new THREE.Mesh(crownGeo, palette[i % palette.length]);
-      const angle = (i / crownCount) * Math.PI * 2;
-      const spread = broad ? 1.55 : 1.1;
-      crown.position.set(Math.cos(angle) * spread * 0.55, 5.25 + (i % 2) * 0.9, Math.sin(angle) * spread * 0.55);
-      crown.scale.set(broad ? 0.92 : 0.8, broad ? 0.82 : 1.12, broad ? 0.9 : 0.84);
-      crown.castShadow = true;
-      crown.receiveShadow = true;
-      group.add(crown);
+
+    for(let rootIndex=0;rootIndex<5;rootIndex++){
+      const angle=(rootIndex/5)*Math.PI*2+random()*.3;
+      const root=new THREE.Mesh(rootGeo,shared.trunk);
+      root.position.set(Math.cos(angle)*.48,.42,Math.sin(angle)*.48);
+      root.rotation.z=Math.cos(angle)*.48;
+      root.rotation.x=Math.sin(angle)*.48;
+      root.scale.set(.74*scale,.85*scale,.74*scale);
+      root.castShadow=true;
+      group.add(root);
     }
-    for (let i = 0; i < 2; i++) {
-      const branch = new THREE.Mesh(branchGeo, shared.trunk);
-      branch.position.set((i ? 1 : -1) * 0.75, 3.65, 0);
-      branch.rotation.z = (i ? -1 : 1) * 0.7;
-      branch.castShadow = true;
-      group.add(branch);
+
+    if(broad){
+      const clusterCount=13;
+      for(let leafIndex=0;leafIndex<clusterCount;leafIndex++){
+        const angle=(leafIndex/clusterCount)*Math.PI*2+random()*.38;
+        const ring=leafIndex<7?1.55:2.35;
+        const crown=new THREE.Mesh(crownGeo,[shared.leafA,shared.leafB,shared.leafC][leafIndex%3]);
+        crown.position.set(Math.cos(angle)*ring*scale,7.1+(leafIndex%4)*.72+random()*.42,Math.sin(angle)*ring*scale);
+        crown.scale.set((.9+random()*.28)*scale,(.72+random()*.28)*scale,(.88+random()*.3)*scale);
+        crown.rotation.set(random()*.25,random()*Math.PI,random()*.25);
+        crown.castShadow=true;
+        crown.receiveShadow=true;
+        group.add(crown);
+      }
+      const top=new THREE.Mesh(crownGeo,shared.leafB);
+      top.position.set(0,9.5*scale,0);
+      top.scale.set(1.3*scale,1.1*scale,1.28*scale);
+      top.castShadow=true;
+      group.add(top);
+    }else{
+      const tiers=[3.55,5.2,6.9,8.55,10.1];
+      tiers.forEach((tier,index)=>{
+        const cone=new THREE.Mesh(pineTierGeo,index%2?shared.leafB:shared.leafA);
+        const width=(2.35-index*.28)*scale;
+        cone.position.y=tier*scale;
+        cone.scale.set(width/2.25,(1.0+(index===0?.14:0))*scale,width/2.25);
+        cone.rotation.y=random()*Math.PI*2;
+        cone.castShadow=true;
+        cone.receiveShadow=true;
+        group.add(cone);
+      });
+      for(let branchIndex=0;branchIndex<6;branchIndex++){
+        const angle=(branchIndex/6)*Math.PI*2+random()*.2;
+        const branch=new THREE.Mesh(branchGeo,shared.trunk);
+        branch.position.set(Math.cos(angle)*.55,4.1+branchIndex%3*.9,Math.sin(angle)*.55);
+        branch.rotation.z=Math.cos(angle)*.86;
+        branch.rotation.x=Math.sin(angle)*.86;
+        branch.scale.setScalar(scale);
+        branch.castShadow=true;
+        group.add(branch);
+      }
     }
-    group.position.set(x, y, z);
-    group.rotation.y = random() * Math.PI * 2;
+
+    group.position.set(x,y,z);
+    group.scale.setScalar(scale);
+    group.rotation.y=random()*Math.PI*2;
     scene.add(group);
     worldObjects.push(group);
-    addCollider(x, z, broad ? 1.6 : 1.25, "tree");
+    addCollider(x,z,(broad?1.72:1.28)*scale,"tree");
   }
   const excluded = (x, z) => {
     if (Math.hypot(x, z - 24) < 15) return true;
@@ -232,14 +246,14 @@ export function buildWorld(THREE, scene, game) {
     if (Math.hypot(x + 76, z - 48) < 11) return true;
     return landmarks.some((l) => Math.hypot(x - l.x, z - l.z) < 8.5);
   };
-  for (let i = 0; i < 190; i++) {
+  for (let i = 0; i < 164; i++) {
     const x = (random() - 0.5) * 250;
     const z = (random() - 0.5) * 250;
     if (!excluded(x, z)) makeTree(x, z, random() > 0.65);
   }
 
   const rockGeo = new THREE.DodecahedronGeometry(1.25, 1);
-  for (let i = 0; i < 96; i++) {
+  for (let i = 0; i < 118; i++) {
     const x = (random() - 0.5) * 250;
     const z = (random() - 0.5) * 250;
     if (excluded(x, z)) continue;
@@ -257,28 +271,86 @@ export function buildWorld(THREE, scene, game) {
     addCollider(x, z, scale * 1.05, "boulder");
   }
 
-  // Dense grass and fern tufts are instanced instead of creating thousands of separate draw calls.
-  const bladeGeo = new THREE.ConeGeometry(0.075, 0.9, 4);
-  bladeGeo.translate(0, 0.45, 0);
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x708b53, roughness: 1 });
-  const grass = new THREE.InstancedMesh(bladeGeo, grassMat, 2100);
-  const dummy = new THREE.Object3D();
-  let grassCount = 0;
-  for (let i = 0; i < 2100; i++) {
-    const x = (random() - 0.5) * 260;
-    const z = (random() - 0.5) * 260;
-    if (excluded(x, z) || Math.hypot(x + 17, z + 45) < 32) continue;
-    dummy.position.set(x, heightAt(x, z), z);
-    dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.25);
-    const s = 0.65 + random() * 0.8;
-    dummy.scale.set(s, s, s);
-    dummy.updateMatrix();
-    grass.setMatrixAt(grassCount++, dummy.matrix);
+  // Individual curved blades are grouped into instanced tufts for dense, efficient ground cover.
+  const tuftPositions=[];
+  const tuftNormals=[];
+  const tuftIndices=[];
+  const tuftBladeCount=5;
+  for(let blade=0;blade<tuftBladeCount;blade++){
+    const angle=(blade/tuftBladeCount)*Math.PI*2;
+    const dx=Math.cos(angle),dz=Math.sin(angle);
+    const px=-dz,pz=dx;
+    const base=tuftPositions.length/3;
+    const height=.42+(blade%3)*.11;
+    const reach=.13+(blade%2)*.06;
+    tuftPositions.push(
+      0,.02,0,
+      dx*reach*.38+px*.07,height*.56,dz*reach*.38+pz*.07,
+      dx*reach,height,dz*reach,
+      dx*reach*.38-px*.07,height*.56,dz*reach*.38-pz*.07
+    );
+    tuftIndices.push(base,base+1,base+2,base,base+2,base+3);
   }
-  grass.count = grassCount;
-  grass.castShadow = false;
-  grass.receiveShadow = true;
+  const tuftGeometry=new THREE.BufferGeometry();
+  tuftGeometry.setAttribute("position",new THREE.Float32BufferAttribute(tuftPositions,3));
+  tuftGeometry.setIndex(tuftIndices);
+  tuftGeometry.computeVertexNormals();
+  const grassMaterial=new THREE.MeshStandardMaterial({
+    color:0xffffff,map:pbr.leaves.map,vertexColors:true,side:THREE.DoubleSide,
+    roughness:.98,metalness:0
+  });
+  const grassCapacity=8200;
+  const grass=new THREE.InstancedMesh(tuftGeometry,grassMaterial,grassCapacity);
+  const grassDummy=new THREE.Object3D();
+  const grassColor=new THREE.Color();
+  let grassCount=0;
+  for(let index=0;index<grassCapacity;index++){
+    const x=(random()-.5)*260;
+    const z=(random()-.5)*260;
+    if(excluded(x,z)||Math.hypot(x+17,z+45)<32)continue;
+    const ground=heightAt(x,z);
+    const size=.72+random()*.92;
+    grassDummy.position.set(x,ground,z);
+    grassDummy.rotation.set((random()-.5)*.1,random()*Math.PI*2,(random()-.5)*.12);
+    grassDummy.scale.set(size,size*(.82+random()*.42),size);
+    grassDummy.updateMatrix();
+    grass.setMatrixAt(grassCount,grassDummy.matrix);
+    const variation=.78+random()*.44;
+    grassColor.setRGB(.79*variation,.94*variation,.68*variation);
+    grass.setColorAt(grassCount,grassColor);
+    grassCount++;
+  }
+  grass.count=grassCount;
+  grass.instanceMatrix.needsUpdate=true;
+  if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
+  grass.castShadow=false;
+  grass.receiveShadow=true;
   scene.add(grass);
+
+  // Small fern fronds and broadleaf ground plants break up the grass carpet.
+  const fernMaterials=[shared.leafA,shared.leafB,shared.leafC];
+  const fernGeometry=new THREE.ConeGeometry(.13,1.3,5,1);
+  for(let fernIndex=0;fernIndex<118;fernIndex++){
+    const x=(random()-.5)*250;
+    const z=(random()-.5)*250;
+    if(excluded(x,z)||Math.hypot(x+17,z+45)<31)continue;
+    const fern=new THREE.Group();
+    const frondCount=7;
+    for(let frond=0;frond<frondCount;frond++){
+      const angle=(frond/frondCount)*Math.PI*2+random()*.18;
+      const leaf=new THREE.Mesh(fernGeometry,fernMaterials[frond%fernMaterials.length]);
+      leaf.position.set(Math.cos(angle)*.38,.56+random()*.15,Math.sin(angle)*.38);
+      leaf.rotation.z=Math.cos(angle)*-.72;
+      leaf.rotation.x=Math.sin(angle)*.72;
+      leaf.scale.set(.62+random()*.3,.72+random()*.42,.62+random()*.3);
+      leaf.castShadow=true;
+      fern.add(leaf);
+    }
+    fern.position.set(x,heightAt(x,z),z);
+    fern.rotation.y=random()*Math.PI*2;
+    scene.add(fern);
+    worldObjects.push(fern);
+  }
 
   const bushGeo = new THREE.IcosahedronGeometry(0.72, 1);
   const bushMat = new THREE.MeshStandardMaterial({ color: 0x4f7447, roughness: 1 });
