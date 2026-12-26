@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
     const relative=pathname==="/"?"index.html":pathname.slice(1);
-    const file=resolve(root,"."+relative);
+    const file=resolve(root,relative);
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end("Forbidden");return;}
     const info=await stat(file);
     if(!info.isFile()){res.writeHead(404).end("Not found");return;}
