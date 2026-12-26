@@ -71,10 +71,10 @@ function paintGround(size,seed) {
       const path=smooth(0.42,0.82,broad);
       const moss=smooth(0.58,0.89,damp);
       const soil=smooth(0.70,0.93,detail);
-      const green=[42,75,39];
-      const bright=[76,108,49];
-      const earth=[85,73,49];
-      const wet=[35,67,48];
+      const green=[50,86,44];
+      const bright=[88,130,66];
+      const earth=[103,86,59];
+      const wet=[44,78,58];
       const palette=[
         green[0]+(bright[0]-green[0])*moss,
         green[1]+(bright[1]-green[1])*moss,
@@ -159,9 +159,9 @@ function paintLeaves(size,seed) {
       const fine=valueNoise(x/size,y/size,130,seed+4);
       const hue=broad*0.68+fine*0.32;
       const i=(y*size+x)*4;
-      image.data[i]=28+hue*36;
-      image.data[i+1]=61+hue*62;
-      image.data[i+2]=27+hue*28;
+      image.data[i]=36+hue*46;
+      image.data[i+1]=78+hue*75;
+      image.data[i+2]=30+hue*38;
       image.data[i+3]=255;
     }
   }
@@ -246,18 +246,18 @@ function paintWaterNormal(size,seed) {
 }
 
 export function createWorldMaterials(THREE) {
-  const groundMap=makeCanvasTexture(THREE,paintGround(512,4101),24,24,true);
+  const groundMap=makeCanvasTexture(THREE,paintGround(512,4101),18,18,true);
   const barkMap=makeCanvasTexture(THREE,paintBark(512,4102),1.2,2.8,true);
   const leafMap=makeCanvasTexture(THREE,paintLeaves(512,4103),3,3,true);
   const rockMap=makeCanvasTexture(THREE,paintRock(512,4104),2.2,2.2,true);
   const woodMap=makeCanvasTexture(THREE,paintPlanks(512,4105),1.4,1.4,true);
   const waterNormal=makeCanvasTexture(THREE,paintWaterNormal(512,4106),2.2,2.2,false);
-  const groundBump=makeCanvasTexture(THREE,paintGround(512,4107),24,24,false);
+  const groundBump=makeCanvasTexture(THREE,paintGround(512,4107),18,18,false);
   const barkBump=makeCanvasTexture(THREE,paintBark(512,4108),1.2,2.8,false);
   const rockBump=makeCanvasTexture(THREE,paintRock(512,4109),2.2,2.2,false);
   const woodBump=makeCanvasTexture(THREE,paintPlanks(512,4110),1.4,1.4,false);
   return {
-    ground:new THREE.MeshStandardMaterial({map:groundMap,bumpMap:groundBump,bumpScale:.12,roughness:.96,metalness:0}),
+    ground:new THREE.MeshStandardMaterial({map:groundMap,bumpMap:groundBump,bumpScale:.08,roughness:.96,metalness:0}),
     bark:new THREE.MeshStandardMaterial({map:barkMap,bumpMap:barkBump,bumpScale:.16,roughness:.94,metalness:0}),
     leaves:new THREE.MeshStandardMaterial({map:leafMap,roughness:.88,metalness:0}),
     rock:new THREE.MeshStandardMaterial({map:rockMap,bumpMap:rockBump,bumpScale:.14,roughness:.98,metalness:0}),
