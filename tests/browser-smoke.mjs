@@ -65,6 +65,14 @@ try{
   await page.waitForFunction(()=>window.__WILDWAKE_QA__.interacted.includes("ranger-map"));
   assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.storyProgress),2,"Inspecting the map should complete story chapter two.");
 
+  const xpBeforeReinspection=await page.evaluate(()=>window.__WILDWAKE_QA__.xp);
+  await page.evaluate(()=>window.__WILDWAKE_QA__.moveTo(0,32));
+  await page.waitForTimeout(100);
+  assert.equal((await page.evaluate(()=>window.__WILDWAKE_QA__.nearby))?.id,"crash-radio","Previously inspected story props should remain available.");
+  await page.keyboard.press("e");
+  assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.storyProgress),2,"Reinspection must not change completed story progress.");
+  assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.xp),xpBeforeReinspection,"Reinspection must not repeatedly award first-visit XP.");
+
   await page.evaluate(()=>window.__WILDWAKE_QA__.moveTo(0,60));
   const before=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
   const directionBefore=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
