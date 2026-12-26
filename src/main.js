@@ -730,6 +730,16 @@ if(new URLSearchParams(window.location.search).has("qa")){
           left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom,zoom:camera.zoom,
           position:camera.position.toArray().map(value=>Number(value.toFixed(2)))
         };
+        const htmlStack=document.elementsFromPoint(clientX,clientY).slice(0,6).map(element=>{
+          const style=getComputedStyle(element);
+          const box=element.getBoundingClientRect();
+          return {
+            tag:element.tagName,id:element.id||"",className:typeof element.className==="string"?element.className:"",
+            zIndex:style.zIndex,pointerEvents:style.pointerEvents,opacity:style.opacity,
+            background:style.backgroundColor,backgroundImage:style.backgroundImage,
+            bounds:[box.left,box.top,box.width,box.height].map(value=>Number(value.toFixed(1)))
+          };
+        });
         // Read one pixel from the actual WebGL framebuffer after a fresh scene render.
         renderer.render(scene,camera);
         const gl=renderer.getContext();
@@ -738,7 +748,7 @@ if(new URLSearchParams(window.location.search).has("qa")){
         const framebufferPixel=new Uint8Array(4);
         gl.readPixels(readX,readY,1,1,gl.RGBA,gl.UNSIGNED_BYTE,framebufferPixel);
         return {
-          bounds,camera:cameraState,requested:[clientX,clientY],
+          bounds,camera:cameraState,requested:[clientX,clientY],htmlStack,
           framebufferPixel:{x:readX,y:readY,rgba:Array.from(framebufferPixel)},
           hits:hits.slice(0,8).map(hit=>{
           const worldPosition=new THREE.Vector3();
