@@ -1233,6 +1233,6 @@ export function buildWorld(THREE, scene, game) {
     terrain, waterSurfaces:[lakeBed,shore,water,creekMesh], colliders, nodes, landmarks, animals, buildPieces, interactables,
     heightAt, getGroundHeight, nearby, collectNode, respawnNodes, interact, setInteracted, getInteracted, collectRainwater,
     update, setWeather, updateDaylight, addBuilt, landmarkMeshes, worldObjects,
-    terrainSize, bounds: 128, weather: () => weather, sun, hemi
+    bounds: 128, weather: () => weather, sun, hemi
   };
 }
