@@ -231,23 +231,24 @@ export function buildWorld(THREE, scene, game) {
     const positions=[];
     const uvs=[];
     const indices=[];
-    const leafLengths=[.94,1.18,1.04,.82,1.27,.9,1.12,.86,1.2];
-    const leafWidths=[.17,.2,.16,.14,.19,.15,.18,.14,.18];
+    const leafLengths=[1.02,1.18,.96,1.28,.88,1.12,1.34,.93,1.21,1.06,1.3,.9,1.16,1.24];
+    const leafWidths=[.29,.34,.27,.37,.25,.32,.36,.28,.35,.3,.38,.26,.33,.31];
     for(let leaf=0;leaf<leafLengths.length;leaf++){
-      const angle=leaf*2.399963229728653;
+      const angle=leaf*2.399963229728653+(leaf%2)*.16;
       const dx=Math.cos(angle);
       const dz=Math.sin(angle);
       const px=-dz;
       const pz=dx;
       const length=leafLengths[leaf];
       const width=leafWidths[leaf];
+      const layer=(leaf%3)*.055;
       const base=positions.length/3;
       const points=[
-        [dx*.025,0,dz*.025],
-        [dx*length*.34+px*width,.22*length,dz*length*.34+pz*width],
-        [dx*length*.58,.39*length,dz*length*.58],
-        [dx*length*.34-px*width,.22*length,dz*length*.34-pz*width],
-        [dx*length,.18*length,dz*length]
+        [dx*.025,layer,dz*.025],
+        [dx*length*.34+px*width,layer+.3*length,dz*length*.34+pz*width],
+        [dx*length*.58,layer+.58*length,dz*length*.58],
+        [dx*length*.34-px*width,layer+.3*length,dz*length*.34-pz*width],
+        [dx*length,layer+.42*length,dz*length]
       ];
       for(let point=0;point<points.length;point++){
         positions.push(...points[point]);
