@@ -49,22 +49,27 @@ export function buildWorld(THREE, scene, game) {
   terrain.name = "Greywake terrain";
   scene.add(terrain);
 
-  const hemi = new THREE.HemisphereLight(0xc9d8db, 0x4a4b34, 1.35);
+  const hemi = new THREE.HemisphereLight(0xd3e1d9, 0x46513d, 1.18);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe7c4, 2.1);
-  sun.position.set(-60, 110, 42);
+  const sun = new THREE.DirectionalLight(0xffe7c8, 1.82);
+  sun.position.set(-62, 118, 54);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -95;
-  sun.shadow.camera.right = 95;
-  sun.shadow.camera.top = 95;
-  sun.shadow.camera.bottom = -95;
+  sun.shadow.camera.left = -105;
+  sun.shadow.camera.right = 105;
+  sun.shadow.camera.top = 105;
+  sun.shadow.camera.bottom = -105;
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 260;
-  sun.shadow.bias = -0.00018;
+  sun.shadow.camera.far = 280;
+  sun.shadow.bias = -0.00012;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 4;
   scene.add(sun);
   sun.target.position.set(0, 0, 0);
   scene.add(sun.target);
+  const fillLight = new THREE.DirectionalLight(0xb6c8bd, 0.42);
+  fillLight.position.set(72, 54, -78);
+  scene.add(fillLight);
   scene.fog = new THREE.FogExp2(0x9aa99a, 0.0033);
   scene.background = new THREE.Color(0x9aa99a);
 
@@ -95,6 +100,30 @@ export function buildWorld(THREE, scene, game) {
   shared.leafC.color.setHex(0x9ab879);
   shared.darkRock.color.setHex(0x9ba69a);
   shared.woodDark.color.setHex(0x715b43);
+
+  const windMaterials=[];
+  function addWind(material,strength) {
+    material.onBeforeCompile=(shader)=>{
+      shader.uniforms.wildwakeTime={value:0};
+      shader.vertexShader=shader.vertexShader.replace(
+        "#include <common>",
+        "#include <common>\nuniform float wildwakeTime;"
+      );
+      shader.vertexShader=shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        float windPhase = wildwakeTime + position.x * 1.7 + position.y * 1.2 + position.z * 2.1;
+        transformed.x += sin(windPhase) * position.y * ${strength.toFixed(4)};
+        transformed.z += cos(windPhase * 0.83) * position.y * ${(strength*0.62).toFixed(4)};`
+      );
+      material.userData.windShader=shader;
+    };
+    material.customProgramCacheKey=()=> "wildwake-wind-v1-"+strength;
+    windMaterials.push(material);
+  }
+  addWind(shared.leafA,0.035);
+  addWind(shared.leafB,0.032);
+  addWind(shared.leafC,0.038);
   const addCollider = (x, z, radius, label = "obstacle") => colliders.push({ x, z, radius, label });
   const addBox = (parent, w, h, d, material, x, y, z, rotY = 0) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -300,6 +329,7 @@ export function buildWorld(THREE, scene, game) {
     color:0xffffff,map:pbr.leaves.map,vertexColors:true,side:THREE.DoubleSide,
     roughness:.98,metalness:0
   });
+  addWind(grassMaterial,0.092);
   const grassCapacity=8200;
   const grass=new THREE.InstancedMesh(tuftGeometry,grassMaterial,grassCapacity);
   const grassDummy=new THREE.Object3D();
@@ -773,6 +803,12 @@ export function buildWorld(THREE, scene, game) {
   }
 
   function update(dt, worldTime, playerPosition) {
+    const windTime=worldTime*0.00072;
+    for(const material of windMaterials){
+      if(material.userData.windShader){
+        material.userData.windShader.uniforms.wildwakeTime.value=windTime;
+      }
+    }
     water.position.y = 1.08 + Math.sin(worldTime * 0.0014) * 0.035;
     water.material.opacity = 0.76 + Math.sin(worldTime * 0.001) * 0.035;
     for (const piece of buildPieces) {
@@ -859,6 +895,7 @@ export function buildWorld(THREE, scene, game) {
     sun.position.set(Math.cos(angle)*110,18+daylight*110,Math.sin(angle)*80);
     sun.intensity = 0.2 + daylight * (weather === "Rain" ? 0.48 : weather === "Overcast" ? 0.8 : 1.75) + twilight;
     hemi.intensity = 0.25 + daylight * (weather === "Rain" ? 0.7 : 1.05);
+    fillLight.intensity = 0.12 + daylight * (weather === "Rain" ? 0.16 : 0.38);
     const night = 1-daylight;
     const skyColor = new THREE.Color().setRGB(
       0.055 + daylight*0.55,
