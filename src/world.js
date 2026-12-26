@@ -224,7 +224,7 @@ export function buildWorld(THREE, scene, game) {
 
   // Forest floor details use shared geometries and materials to keep the world efficient.
   const trunkGeo = new THREE.CylinderGeometry(.28,.52,8.4,18,3);
-  const crownGeo = new THREE.IcosahedronGeometry(1.65,2);
+  const crownGeo = new THREE.IcosahedronGeometry(1.08,1);
   const branchGeo = new THREE.CylinderGeometry(.055,.13,2.6,9,1);
   const pineTierGeo = new THREE.ConeGeometry(2.25,4.2,12,3);
   const rootGeo = new THREE.ConeGeometry(.34,1.8,9,1);
@@ -251,25 +251,45 @@ export function buildWorld(THREE, scene, game) {
     }
 
     if(broad){
-      const clusterCount=13;
+      // Many smaller, irregular foliage masses create a broken natural canopy silhouette.
+      const clusterCount=29;
       for(let leafIndex=0;leafIndex<clusterCount;leafIndex++){
-        const angle=(leafIndex/clusterCount)*Math.PI*2+random()*.38;
-        const ring=leafIndex<7?1.55:2.35;
+        const angle=(leafIndex/clusterCount)*Math.PI*2+random()*.28;
+        const ring=leafIndex<10?0.92:leafIndex<21?1.62:2.16;
         const crown=new THREE.Mesh(crownGeo,[shared.leafA,shared.leafB,shared.leafC][leafIndex%3]);
-        crown.position.set(Math.cos(angle)*ring*scale,7.1+(leafIndex%4)*.72+random()*.42,Math.sin(angle)*ring*scale);
-        crown.scale.set((.9+random()*.28)*scale,(.72+random()*.28)*scale,(.88+random()*.3)*scale);
-        crown.rotation.set(random()*.25,random()*Math.PI,random()*.25);
+        crown.position.set(
+          Math.cos(angle)*ring*scale,
+          6.35+(leafIndex%6)*.48+random()*.72,
+          Math.sin(angle)*ring*scale
+        );
+        crown.scale.set(
+          (.68+random()*.46)*scale,
+          (.58+random()*.42)*scale,
+          (.68+random()*.42)*scale
+        );
+        crown.rotation.set(random()*.42,random()*Math.PI,random()*.42);
         crown.castShadow=false;
         crown.receiveShadow=false;
         group.add(crown);
       }
       const top=new THREE.Mesh(crownGeo,shared.leafB);
-      top.position.set(0,9.5*scale,0);
-      top.scale.set(1.3*scale,1.1*scale,1.28*scale);
+      top.position.set(0,8.55*scale,0);
+      top.scale.set(.94*scale,.86*scale,.96*scale);
       top.castShadow=false;
       group.add(top);
+      // Visible primary boughs break up the bare trunk-to-canopy transition.
+      for(let branchIndex=0;branchIndex<7;branchIndex++){
+        const angle=(branchIndex/7)*Math.PI*2+random()*.24;
+        const branch=new THREE.Mesh(branchGeo,shared.trunk);
+        branch.position.set(Math.cos(angle)*.72,4.8+(branchIndex%3)*.63,Math.sin(angle)*.72);
+        branch.rotation.z=Math.cos(angle)*.72;
+        branch.rotation.x=Math.sin(angle)*.72;
+        branch.scale.set(.92*scale,.82*scale,.92*scale);
+        branch.castShadow=false;
+        group.add(branch);
+      }
     }else{
-      const tiers=[3.55,5.2,6.9,8.55,10.1];
+      const tiers=[3.25,4.85,6.45,8.05,9.5,10.6];
       tiers.forEach((tier,index)=>{
         const cone=new THREE.Mesh(pineTierGeo,index%2?shared.leafB:shared.leafA);
         const width=(2.35-index*.28)*scale;
@@ -307,7 +327,7 @@ export function buildWorld(THREE, scene, game) {
     if (Math.hypot(x + 76, z - 48) < 11) return true;
     return landmarks.some((l) => Math.hypot(x - l.x, z - l.z) < 8.5);
   };
-  for (let i = 0; i < 164; i++) {
+  for (let i = 0; i < 178; i++) {
     const x = (random() - 0.5) * 250;
     const z = (random() - 0.5) * 250;
     if (!excluded(x, z)) makeTree(x, z, random() > 0.65);
