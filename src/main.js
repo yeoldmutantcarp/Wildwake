@@ -730,8 +730,16 @@ if(new URLSearchParams(window.location.search).has("qa")){
           left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom,zoom:camera.zoom,
           position:camera.position.toArray().map(value=>Number(value.toFixed(2)))
         };
+        // Read one pixel from the actual WebGL framebuffer after a fresh scene render.
+        renderer.render(scene,camera);
+        const gl=renderer.getContext();
+        const readX=Math.max(0,Math.min(canvas.width-1,Math.floor((clientX-rect.left)/rect.width*canvas.width)));
+        const readY=Math.max(0,Math.min(canvas.height-1,Math.floor((rect.bottom-clientY)/rect.height*canvas.height)));
+        const framebufferPixel=new Uint8Array(4);
+        gl.readPixels(readX,readY,1,1,gl.RGBA,gl.UNSIGNED_BYTE,framebufferPixel);
         return {
           bounds,camera:cameraState,requested:[clientX,clientY],
+          framebufferPixel:{x:readX,y:readY,rgba:Array.from(framebufferPixel)},
           hits:hits.slice(0,8).map(hit=>{
           const worldPosition=new THREE.Vector3();
           hit.object.getWorldPosition(worldPosition);
