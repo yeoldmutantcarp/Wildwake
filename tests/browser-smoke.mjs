@@ -77,6 +77,7 @@ try{
   assert.ok(safePath,"The test scene should contain at least one clear movement route.");
   await page.evaluate(({x,z})=>window.__WILDWAKE_QA__.moveTo(x,z),safePath);
   const before=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
+  const countersBefore=await page.evaluate(()=>({frames:window.__WILDWAKE_QA__.frameCount,ticks:window.__WILDWAKE_QA__.gameTickCount}));
   const directionBefore=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
   await page.evaluate(()=>window.focus());
   await page.keyboard.down("w");
@@ -89,11 +90,14 @@ try{
   await page.waitForTimeout(780);
   await page.keyboard.up("w");
   const after=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
+  const countersAfter=await page.evaluate(()=>({frames:window.__WILDWAKE_QA__.frameCount,ticks:window.__WILDWAKE_QA__.gameTickCount}));
+  assert.ok(countersAfter.frames-countersBefore.frames>10,"Chromium animation frames should continue advancing.");
+  assert.ok(countersAfter.ticks-countersBefore.ticks>10,"Gameplay updates should continue advancing. Before="+JSON.stringify(countersBefore)+" after="+JSON.stringify(countersAfter));
   assert.equal(inputRegistered.inputW,true,"The W keydown handler should reach the player controller. State: "+JSON.stringify(inputRegistered));
   assert.equal(inputRegistered.paused,false,"The game should not be paused during movement QA.");
   assert.equal(inputRegistered.activePanel,null,"No panel should block movement QA.");
   const directionAfter=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
-  assert.ok(Math.hypot(after.x-before.x,after.z-before.z)>1.25,"WASD should move the player.");
+  assert.ok(Math.hypot(after.x-before.x,after.z-before.z)>1.25,"WASD should move the player. Start="+JSON.stringify(before)+" end="+JSON.stringify(after)+" path="+JSON.stringify(safePath));
   assert.deepEqual(directionAfter,directionBefore,"The camera bearing must not rotate while moving.");
 
   await page.keyboard.press("i");
