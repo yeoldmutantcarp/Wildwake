@@ -703,6 +703,14 @@ if(new URLSearchParams(window.location.search).has("qa")){
       get inputW(){return player.isInputDown("w");},
       get frameCount(){return qaFrameCount;},
       get gameTickCount(){return qaGameTickCount;},
+      stepSimulation(count=1){
+        const steps=Math.max(1,Math.min(12,Math.floor(count)||1));
+        for(let index=0;index<steps;index++){
+          updateGame(0.05);
+          renderer.render(scene,camera);
+        }
+        return {position:player.getPosition(),ticks:qaGameTickCount};
+      },
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
       get cameraDirection(){return cameraRig.direction.toArray();},
