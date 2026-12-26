@@ -658,6 +658,7 @@ window.addEventListener("resize",()=>{
 
 function updateGame(dt) {
   if(!gameStarted||paused||activePanel)return;
+  qaGameTickCount++;
   elapsed+=dt;
   worldTimeSeconds+=dt;
   const playerState=player.update(dt,camera,elapsed*1000,cameraRig);
@@ -698,6 +699,8 @@ if(new URLSearchParams(window.location.search).has("qa")){
       get paused(){return paused;},
       get activePanel(){return activePanel;},
       get inputW(){return player.isInputDown("w");},
+      get frameCount(){return qaFrameCount;},
+      get gameTickCount(){return qaGameTickCount;},
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
       get cameraDirection(){return cameraRig.direction.toArray();},
@@ -730,6 +733,7 @@ if(new URLSearchParams(window.location.search).has("qa")){
 
 function animate(now) {
   requestAnimationFrame(animate);
+  qaFrameCount++;
   const dt=lastFrame?Math.min((now-lastFrame)/1000,0.05):0;
   lastFrame=now;
   if(gameStarted&&!paused&&!activePanel)updateGame(dt);
