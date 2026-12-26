@@ -84,7 +84,8 @@ assert.ok(player.includes("resolveCollisions"),"Player movement must retain obst
 assert.ok(camera.includes("camera.lookAt"),"Camera must keep a stable focus target.");
 assert.ok(world.includes("createWorldMaterials")&&world.includes("InstancedMesh"),"World should use material library and instanced ground cover.");
 assert.ok(world.includes("Greywake creek ribbon"),"Creek should be a terrain-following ribbon, not a floating tube.");
-assert.ok(world.includes("Greywake instanced foliage")&&world.includes("addCanopyCluster"),"Tree foliage should use shared instanced irregular canopy clusters.");
+assert.ok(world.includes("Greywake instanced foliage")&&world.includes("addCanopyCluster")&&world.includes("createFoliageSprayGeometry"),"Tree foliage should use shared instanced tapered leaf sprays.");
+assert.ok(!world.includes("new THREE.IcosahedronGeometry(0.9,1)"),"Round icosahedron canopy clumps must not return.");
 assert.ok(!world.includes("pineTierGeo")&&!world.includes("new THREE.Mesh(pineTierGeo"),"The old single-mesh cone tier tree implementation should not remain.");
 assert.ok(camera.includes("const offset=new THREE.Vector3(30,26,30)"),"The 2.5D view should remain low enough to reveal tree trunks.");
 
