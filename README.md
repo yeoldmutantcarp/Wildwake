@@ -1,72 +1,67 @@
 # Wildwake: Echoes of the Forgotten
 
-A browser-playable, cinematic 2.5D isometric wilderness survival story built for GitHub Pages.
+A free browser-playable 2.5D wilderness survival story project for GitHub Pages.
 
 ## Play
 
-Once GitHub Pages is enabled with **GitHub Actions** as its deployment source, the game will be available at:
+[Open Wildwake](https://yeoldmutantcarp.github.io/Wildwake/)
 
-`https://yeoldmutantcarp.github.io/Wildwake/`
+## Current development status
 
-## Enable GitHub Pages once
+Wildwake is an in-progress playable vertical slice, not a finished AAA game. The current build uses Three.js, stylised procedural materials and hand-built scene geometry. It is not yet near-photorealistic and does not yet match the visual fidelity of commercial survival simulators. This README deliberately distinguishes working gameplay from roadmap ideas.
 
-The deployment workflow is already included. GitHub's connected app cannot turn on the repository's Pages setting by itself, so do this one-time setup:
+The Field Guide inside the game marks each catalogue entry as Available or Roadmap. There are 81 item entries, 12 main-story chapters, 88 individually authored side expeditions and 100 feature/roadmap catalogue entries. Catalogue size is not a claim that every planned system is already implemented.
 
-1. Open **Settings → Pages** in this repository.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Open **Actions → Deploy Wildwake to GitHub Pages** and re-run the latest workflow.
+## Working systems in this build
 
-After that, pushes to `main` deploy the game automatically.
+- Fixed-angle orthographic 2.5D camera with smooth tracking and wheel zoom.
+- Isometric WASD movement, sprint, jump and collision against registered world obstacles.
+- Terrain height sampling, instanced grass, tree and rock scatter, lake and a terrain-following creek surface.
+- Local resources, inventory stacks, crafting recipes and placeable campfire, lean-to, workbench and rain collector.
+- Hunger, hydration, health, warmth and stamina simulation.
+- Clear, overcast and rain weather states, day/night lighting and simple wandering deer/rabbit behaviour.
+- Twelve sequential story objectives, distinct side expeditions, landmark discovery, map and journal.
+- Physical one-time interactions for the damaged emergency radio, ranger field map and relay console.
+- Browser-local saves, including inspected story props and rain collector water.
 
-## Current build
+## Known limitations
 
-Wildwake is a free, dependency-light browser game. It uses Three.js from a pinned public CDN and stores save data locally in your browser. No paid services, account, API key, or backend are required.
-
-The game is designed around:
-- A fixed-angle orthographic 2.5D camera with smooth follow and wheel zoom; the view never spins.
-- Textured terrain, dense grass, layered trees, ferns, a lake, landmarks, a ranger cabin, and a day/night cycle.
-- Screen-relative isometric movement, jumping, stamina, and collision with world geometry.
-- Gathering, inventory, crafting, building, and survival needs.
-- Wildlife, weather, story chapters, side quests, discoveries, and a journal.
-- A data-driven catalogue of more than 250 items, quests, and gameplay features.
+- The environment is currently stylised and largely assembled from primitive or shared geometry; it is not a high-poly photorealistic asset set.
+- Procedural canvas materials are not a substitute for a professionally authored library of licensed PBR textures.
+- Fishing, cooking stations, advanced building placement, detailed wildlife AI, dynamic water physics, waterfalls, enterable caves, shelter-specific rain blocking and several equipment effects remain incomplete or unimplemented.
+- The 100-entry feature list includes roadmap ideas; only entries marked Available describe systems currently present.
+- The current source is well below the requested 12,500 meaningful lines. No duplicate code has been added to inflate that number.
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| WASD | Move |
-| Mouse wheel | Zoom the fixed camera |
+| WASD | Move relative to the fixed camera |
+| Mouse wheel | Zoom the camera |
 | Shift | Sprint |
 | Space | Jump |
-| E | Interact / gather |
+| E | Interact / gather / inspect |
 | I | Inventory |
 | J | Journal and quests |
 | C | Crafting |
-| B | Build |
+| B | Building |
 | M | Map |
-| Esc | Pause / close menus |
+| Esc | Pause / close panels |
 
-Click **Enter Wilderness** to begin. The camera stays at a steady isometric angle; use the mouse wheel to zoom without rotating the world.
+## Hosting and technology
+
+- Static site; no backend, paid API, account or subscription is required.
+- Three.js is loaded from jsDelivr at a pinned version.
+- Save data stays in browser localStorage on the device where the game is played.
+- GitHub Actions validates the project and runs a headless Chromium gameplay smoke test before Pages deployment.
+- The CI workflow uploads title/gameplay screenshots as a downloadable artifact.
 
 ## Run locally
 
-Open the repository with a local static web server (ES modules do not reliably run from a `file://` URL). For example, with Python installed:
+From the repository root, start a local static server with `py -m http.server 8000` and open `http://localhost:8000`. ES modules do not reliably work from a `file://` URL.
 
-```powershell
-py -m http.server 8000
-```
+## Story
 
-Then open `http://localhost:8000`.
-
-## Project notes
-
-- No build step is required.
-- The game is static and compatible with GitHub Pages.
-- Save data is stored in browser localStorage on the device where you play.
-- Three.js is loaded from jsDelivr at a pinned version.
-
-## Story premise
-
-A storm destroys the small research aircraft carrying you over the remote Greywake wilderness. You awaken beside the wreckage with a damaged radio and a cryptic message from a missing ranger. Explore the valley, rebuild a way to communicate, uncover what happened to the abandoned outposts, and decide what the wilderness should become.
+A storm destroys an expedition aircraft over the remote Greywake wilderness. You awaken beside the wreckage with a damaged radio and an incomplete emergency transmission. Explore the valley, inspect the ranger's trail map, rebuild the signal network and uncover why the northern survey beacon was shut down.
 
 ---
