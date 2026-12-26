@@ -3,6 +3,7 @@ import { buildWorld } from "./world.js";
 import { createPlayer } from "./player.js";
 import { createIsometricCamera } from "./camera.js";
 import { ITEMS, ITEM_BY_ID, FEATURES, QUESTS, RECIPES, LANDMARKS } from "./content.js";
+import { tickSurvival } from "./systems/survival.js";
 
 const canvas = document.getElementById("game-canvas");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:"high-performance" });
@@ -54,6 +55,7 @@ let questProgress = {};
 let completedQuests = [];
 let discovered = [];
 let built = [];
+let interacted = [];
 let equipped = { pack:null, warmth:null, boots:null };
 let health = 100, hunger = 100, thirst = 100, warmth = 84;
 let saveTimer = 0;
@@ -152,9 +154,15 @@ function updateHUD() {
 
 function saveGame(show=true) {
   const state = {
-    version:1, savedAt:Date.now(), inventory, questProgress, completedQuests, discovered,
+    version:2, savedAt:Date.now(), inventory, questProgress, completedQuests, discovered,
     storyProgress, trackedQuestId, xp, health, hunger, thirst, warmth, gameHours, gameDay,
-    player:player.getPosition(), built:built.map((entry) => ({type:entry.type,x:entry.x,z:entry.z})), equipped
+    currentWeather, weatherClock, worldTimeSeconds, interacted:world.getInteracted(),
+    player:player.getPosition(),
+    built:built.map((entry)=>{
+      const piece=world.buildPieces.find((item)=>item.type===entry.type&&Math.abs(item.x-entry.x)<0.001&&Math.abs(item.z-entry.z)<0.001);
+      return {type:entry.type,x:entry.x,z:entry.z,water:piece?.water||0};
+    }),
+    equipped
   };
   try {
     localStorage.setItem("wildwake-save",JSON.stringify(state));
@@ -172,7 +180,7 @@ function loadGame() {
     const raw = localStorage.getItem("wildwake-save");
     if (!raw) return false;
     const state = JSON.parse(raw);
-    if (!state || state.version !== 1) return false;
+    if (!state || ![1,2].includes(state.version)) return false;
     inventory = state.inventory || inventory;
     questProgress = state.questProgress || {};
     completedQuests = state.completedQuests || [];
@@ -187,6 +195,11 @@ function loadGame() {
     gameHours = state.gameHours ?? 8;
     gameDay = state.gameDay ?? 1;
     equipped = state.equipped || equipped;
+    interacted = Array.isArray(state.interacted)?state.interacted:[];
+    world.setInteracted(interacted);
+    worldTimeSeconds = Number.isFinite(state.worldTimeSeconds)?state.worldTimeSeconds:0;
+    weatherClock = Number.isFinite(state.weatherClock)?state.weatherClock:0;
+    if(state.currentWeather){currentWeather=state.currentWeather;world.setWeather(currentWeather);}
     if (state.player) {
       const x = clamp(state.player.x,-world.bounds+4,world.bounds-4);
       const z = clamp(state.player.z,-world.bounds+4,world.bounds-4);
@@ -197,7 +210,7 @@ function loadGame() {
     }
     if (Array.isArray(state.built)) {
       for (const piece of state.built) {
-        const mesh = world.addBuilt(piece.type,piece.x,piece.z);
+        const mesh = world.addBuilt(piece.type,piece.x,piece.z,piece.water||0);
         built.push({type:piece.type,x:piece.x,z:piece.z,mesh});
         if (piece.type === "campfire") firePositions.push({x:piece.x,z:piece.z});
       }
@@ -328,8 +341,37 @@ function collectNearby() {
   } else if (target.kind === "landmark") {
     const l = target.data;
     discoverLandmark(l,true);
+  } else if(target.kind==="interactable"){
+    const result=world.interact(target.data);
+    if(!result)return;
+    interacted=world.getInteracted();
+    recordProgress("interact",result.id,1);
+    xp+=24;
+    toast(result.message);
+    updateHUD();
+    renderTracker();
+    saveGame(false);
   } else if (target.kind === "build") {
-    toast("A useful " + target.data.type.replaceAll("_"," ") + " for your next camp.");
+    const piece=target.data;
+    if(piece.type==="rain_collector"){
+      const amount=world.collectRainwater(piece);
+      if(amount>0){
+        addItem("clean_water",amount);
+        recordProgress("collect","clean_water",amount);
+        toast("Collected "+amount+" clean water from the rain collector.");
+        updateHUD();
+        saveGame(false);
+      }else{
+        toast(currentWeather==="Rain"?"The collector is filling. Check it again shortly.":"The collector is empty. It needs rainfall.");
+      }
+    }else if(piece.type==="workbench"){
+      toast("The workbench is ready. Open Crafting to prepare field equipment.");
+      openPanel("crafting");
+    }else if(piece.type==="campfire"){
+      toast("The campfire is burning. Rest nearby to recover warmth.");
+    }else if(piece.type==="lean_to"){
+      toast("The lean-to shelters this small area from the worst of the weather.");
+    }
   }
 }
 function discoverLandmark(landmark,manual=false) {
@@ -541,24 +583,19 @@ function nearestFireDistance(p) {
   if (!firePositions.length) return Infinity;
   return Math.min(...firePositions.map((f)=>distance2(p.x,p.z,f.x,f.z)));
 }
-function updateSurvival(dt,playerState) {
-  hunger=clamp(hunger-dt*0.055,0,100);
-  thirst=clamp(thirst-dt*0.085,0,100);
+function updateSurvival(dt) {
   const p=player.getPosition();
   const nearFire=nearestFireDistance(p)<8;
   const inCabin=distance2(p.x,p.z,26,8)<7.5;
-  if(nearFire||inCabin) warmth=clamp(warmth+dt*5.8,0,100);
-  else if(currentWeather==="Rain") warmth=clamp(warmth-dt*0.62,0,100);
-  else if(gameHours<6||gameHours>19) warmth=clamp(warmth-dt*0.24,0,100);
-  else warmth=clamp(warmth+dt*0.12,0,100);
-  if(equipped.warmth==="warm_cloak") warmth=clamp(warmth+dt*0.08,0,100);
-  if(hunger<8) health=clamp(health-dt*0.38,0,100);
-  if(thirst<8) health=clamp(health-dt*0.72,0,100);
-  if(warmth<9) health=clamp(health-dt*0.5,0,100);
-  if(health<100&&hunger>65&&thirst>65&&warmth>45) health=clamp(health+dt*0.12,0,100);
-  recordProgress("survive","minutes",dt);
-  if(health<=0) {
-    health=55; hunger=48; thirst=42; warmth=55;
+  const inShelter=world.buildPieces.some((piece)=>piece.type==="lean_to"&&distance2(p.x,p.z,piece.x,piece.z)<7);
+  const result=tickSurvival(
+    {health,hunger,thirst,warmth},
+    {nearFire,inCabin,inShelter,weather:currentWeather,hour:gameHours,hasWarmLayer:equipped.warmth==="warm_cloak"},
+    dt
+  );
+  ({health,hunger,thirst,warmth}=result);
+  recordProgress("survive","minutes",dt/60);
+  if(result.knockedOut){
     player.reset();
     toast("You wake at the ranger cabin after a difficult night.");
   }
@@ -631,7 +668,7 @@ function updateGame(dt) {
     const roll=Math.random();
     setWeather(roll<0.22?"Rain":roll<0.48?"Overcast":"Clear");
   }
-  updateSurvival(dt,playerState);
+  updateSurvival(dt);
   scanDiscoveries();
   const p=player.getPosition();
   currentNearby=world.nearby(p,5.2);
