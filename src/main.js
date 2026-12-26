@@ -721,7 +721,18 @@ if(new URLSearchParams(window.location.search).has("qa")){
         raycaster.setFromCamera(ndc,camera);
         const targets=scene.children.filter(object=>!object.isInstancedMesh&&!world.worldObjects.includes(object));
         const hits=raycaster.intersectObjects(targets,true);
-        return hits.slice(0,8).map(hit=>{
+        const bounds={
+          left:rect.left,top:rect.top,width:rect.width,height:rect.height,
+          innerWidth:window.innerWidth,innerHeight:window.innerHeight,
+          dpr:window.devicePixelRatio,canvasWidth:canvas.width,canvasHeight:canvas.height
+        };
+        const cameraState={
+          left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom,zoom:camera.zoom,
+          position:camera.position.toArray().map(value=>Number(value.toFixed(2)))
+        };
+        return {
+          bounds,camera:cameraState,requested:[clientX,clientY],
+          hits:hits.slice(0,8).map(hit=>{
           const worldPosition=new THREE.Vector3();
           hit.object.getWorldPosition(worldPosition);
           const ancestry=[];
@@ -755,7 +766,8 @@ if(new URLSearchParams(window.location.search).has("qa")){
             point:hit.point.toArray().map(value=>Number(value.toFixed(2))),
             ancestry
           };
-        });
+        })
+        };
       },
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
