@@ -84,6 +84,10 @@ assert.ok(player.includes("resolveCollisions"),"Player movement must retain obst
 assert.ok(camera.includes("camera.lookAt"),"Camera must keep a stable focus target.");
 assert.ok(world.includes("createWorldMaterials")&&world.includes("InstancedMesh"),"World should use material library and instanced ground cover.");
 assert.ok(world.includes("Greywake creek ribbon"),"Creek should be a terrain-following ribbon, not a floating tube.");
+assert.ok(world.includes("Greywake instanced foliage")&&world.includes("addCanopyCluster"),"Tree foliage should use shared instanced irregular canopy clusters.");
+assert.ok(world.includes("const tiers=[")===false,"The old single-mesh cone tier tree implementation should not remain.");
+assert.ok(camera.includes("const offset=new THREE.Vector3(30,18,30)"),"The 2.5D view should remain low enough to reveal tree trunks.");
+
 assert.ok(world.includes('tuftGeometry.setAttribute("color"'),"Instanced grass vertex colours must have a matching geometry attribute.");
 assert.ok(world.includes("new THREE.HemisphereLight(0xd3e1d9, 0x46513d, 1.48)"),"Forest fill lighting should avoid near-black ground detail.");
 assert.ok(world.includes("addInteractable")&&world.includes("relay-console"),"Story props must exist as world interactions.");
