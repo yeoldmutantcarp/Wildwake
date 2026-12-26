@@ -52,6 +52,7 @@ try{
   await page.waitForTimeout(750);
   await page.screenshot({path:resolve(artifacts,"wildwake-start-gameplay.png")});
   console.log("Grey-patch raycast",JSON.stringify(await page.evaluate(()=>window.__WILDWAKE_QA__.raycastScreen(1200,650))));
+  await page.screenshot({path:resolve(artifacts,"wildwake-after-framebuffer-read.png")});
 
   const firstTarget=await page.evaluate(()=>window.__WILDWAKE_QA__.nearby);
   assert.equal(firstTarget?.id,"crash-radio","The start area should expose the damaged emergency radio.");
