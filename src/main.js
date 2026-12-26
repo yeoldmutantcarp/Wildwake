@@ -724,6 +724,7 @@ if(new URLSearchParams(window.location.search).has("qa")){
           );
           raycaster.setFromCamera(ndc,camera);
           const hits=raycaster.intersectObject(world.terrain,false);
+          const flatPoint=raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
           const x=Math.max(0,Math.min(canvas.width-1,Math.floor((clientX-rect.left)/rect.width*canvas.width)));
           const y=Math.max(0,Math.min(canvas.height-1,Math.floor((rect.bottom-clientY)/rect.height*canvas.height)));
           const pixel=new Uint8Array(4);
@@ -731,6 +732,8 @@ if(new URLSearchParams(window.location.search).has("qa")){
           return {
             screen:[clientX,clientY],
             hit:hits[0]?hits[0].point.toArray().map(value=>Number(value.toFixed(2))):null,
+            flatGround:flatPoint?flatPoint.toArray().map(value=>Number(value.toFixed(2))):null,
+            terrainHalfExtent:world.terrain.geometry.boundingBox?world.terrain.geometry.boundingBox.max.x:null,
             pixel:Array.from(pixel)
           };
         });
