@@ -121,56 +121,810 @@ const story = [
   ["story-12","Echoes of the Forgotten","Find the final survey marker on the northern ridge.","discover","north-marker",1,250]
 ];
 
-const sideTitles = [
-  "Creekside Supplies","A Ranger's Routine","Mushroom Season","A Dry Place to Sleep","The Long Walk","Notes in the Rain","A Better Camp","The Orchard's Gift","A Small Repair","Quiet Footsteps",
-  "The Stone Collector","Under the Ferns","A Warm Evening","Water for Tomorrow","The Old Crossing","A View Worth Keeping","The Forgotten Cache","A Healthy Trail","The Fire Tender","A Valley Survey",
-  "The Lost Notebook","A Patient Angler","A New Trail Marker","The Shelter Builder","A Clear Signal","The Forager's Path","The Ridge Runner","The Moss Keeper","The River's Secret","A Lantern in Fog",
-  "A Familiar Footprint","The Weather Watcher","The Hollow Tree","The Hidden Spring","A Better Backpack","A Simple Supper","The Cave Sketch","A Quiet Morning","The Bridge Keeper","The Last Map Piece"
+const SIDE_QUEST_ROWS = [
+  [
+    "Shoreline Notes",
+    "Follow the western trail to Stillwater Lake and record the old shoreline.",
+    "discover",
+    "lake-shore",
+    1,
+    32,
+    0
+  ],
+  [
+    "The Crossing Log",
+    "Inspect the warped planks and stone supports at the old timber bridge.",
+    "discover",
+    "old-bridge",
+    1,
+    34,
+    0
+  ],
+  [
+    "Creek's Narrow Bend",
+    "Trace the stream to the bend where the current cuts around the gravel bank.",
+    "discover",
+    "river-bend",
+    1,
+    30,
+    0
+  ],
+  [
+    "Spore Hollow",
+    "Find the damp hollow where fallen trunks shelter the mushroom beds.",
+    "discover",
+    "mushroom-hollow",
+    1,
+    36,
+    1
+  ],
+  [
+    "Fruit Gone Wild",
+    "Survey the abandoned orchard and its overgrown rows of trees.",
+    "discover",
+    "orchard",
+    1,
+    38,
+    1
+  ],
+  [
+    "Windfall Camp",
+    "Locate the old camp beneath the fallen pine and inspect its clearing.",
+    "discover",
+    "windfall-camp",
+    1,
+    40,
+    1
+  ],
+  [
+    "The Fern Gully",
+    "Reach the sheltered gully and note the dense fern growth.",
+    "discover",
+    "fern-gully",
+    1,
+    36,
+    1
+  ],
+  [
+    "Stone's Natural Arch",
+    "Find the natural stone arch on the southern walking route.",
+    "discover",
+    "stone-arch",
+    1,
+    42,
+    1
+  ],
+  [
+    "South Gorge Survey",
+    "Follow the ridge trail to the dramatic cut of South Gorge.",
+    "discover",
+    "south-gorge",
+    1,
+    45,
+    2
+  ],
+  [
+    "Spring Under Stone",
+    "Locate the west spring beneath the rocky slope.",
+    "discover",
+    "west-spring",
+    1,
+    40,
+    1
+  ],
+  [
+    "Quiet Pines",
+    "Walk into the old pine stand and record the wind-shaped grove.",
+    "discover",
+    "quiet-pines",
+    1,
+    44,
+    2
+  ],
+  [
+    "Cave Echoes",
+    "Return to the quartz cave and study the bright mineral seam.",
+    "discover",
+    "cave-mouth",
+    1,
+    35,
+    2
+  ],
+  [
+    "A Sketch of Deer Glen",
+    "Find the grazing clearing and observe the tracks around its edge.",
+    "discover",
+    "deer-glen",
+    1,
+    40,
+    1
+  ],
+  [
+    "Ridge Weather Notes",
+    "Reach the ridge lookout and compare the weather over the valley.",
+    "discover",
+    "lookout",
+    1,
+    46,
+    2
+  ],
+  [
+    "Northern Survey Line",
+    "Follow the old marker route to the northern survey post.",
+    "discover",
+    "north-marker",
+    1,
+    52,
+    4
+  ],
+  [
+    "The Relay Approach",
+    "Find the abandoned relay tower and inspect the old access clearing.",
+    "discover",
+    "radio-tower",
+    1,
+    48,
+    3
+  ],
+  [
+    "Wreckage Inventory",
+    "Return to the aircraft wreck and survey the scattered field supplies.",
+    "discover",
+    "crash-site",
+    1,
+    28,
+    0
+  ],
+  [
+    "Ranger Boundary",
+    "Find the ranger cabin and note its position against the older map.",
+    "discover",
+    "ranger-cabin",
+    1,
+    32,
+    0
+  ],
+  [
+    "Timber for the Trail",
+    "Gather six dry branches for the trail-maintenance stores.",
+    "collect",
+    "branch",
+    6,
+    28,
+    0
+  ],
+  [
+    "A Pocket of River Stone",
+    "Collect five smooth stones from the woodland supply patches.",
+    "collect",
+    "stone",
+    5,
+    28,
+    0
+  ],
+  [
+    "Forager's Basket",
+    "Gather four handfuls of valley berries without leaving the path untidy.",
+    "collect",
+    "berry",
+    4,
+    30,
+    0
+  ],
+  [
+    "Mushroom Survey",
+    "Collect three mushrooms from the shaded forest floor.",
+    "collect",
+    "mushroom",
+    3,
+    32,
+    0
+  ],
+  [
+    "Herbal Bundle",
+    "Gather four healing herbs for the ranger's field kit.",
+    "collect",
+    "herb",
+    4,
+    34,
+    0
+  ],
+  [
+    "Braided Fibres",
+    "Collect five bundles of tough plant fibre for repairs.",
+    "collect",
+    "fiber",
+    5,
+    34,
+    0
+  ],
+  [
+    "Flint for Sparks",
+    "Recover three flint fragments from the stony clearings.",
+    "collect",
+    "flint",
+    3,
+    35,
+    1
+  ],
+  [
+    "Pine Resin Stores",
+    "Collect two portions of sticky pine resin.",
+    "collect",
+    "resin",
+    2,
+    36,
+    1
+  ],
+  [
+    "Spring Water Reserve",
+    "Carry two clean-water supplies back from a clear source.",
+    "collect",
+    "clean_water",
+    2,
+    36,
+    0
+  ],
+  [
+    "A Spare Radio Part",
+    "Recover a radio component from an expedition cache.",
+    "collect",
+    "radio_part",
+    1,
+    42,
+    2
+  ],
+  [
+    "Backup Power",
+    "Find a sealed field battery for the relay equipment.",
+    "collect",
+    "battery",
+    1,
+    40,
+    2
+  ],
+  [
+    "The Ranger's Handwriting",
+    "Collect a research note left near an abandoned station.",
+    "collect",
+    "research_note",
+    1,
+    38,
+    1
+  ],
+  [
+    "Quartz Sample",
+    "Bring back one quartz cluster from the cave mouth.",
+    "collect",
+    "cave_crystal",
+    1,
+    42,
+    2
+  ],
+  [
+    "A Coin from the Orchard",
+    "Find the old valley coin hidden among the orchard supplies.",
+    "collect",
+    "old_coin",
+    1,
+    40,
+    2
+  ],
+  [
+    "Windfall Timber",
+    "Gather three lengths of timber from the fallen-tree supply area.",
+    "collect",
+    "log",
+    3,
+    38,
+    1
+  ],
+  [
+    "Kindling Bundle",
+    "Collect four pieces of dry bark for the next campfire.",
+    "collect",
+    "bark",
+    4,
+    32,
+    0
+  ],
+  [
+    "Straight Handles",
+    "Find three straight sticks suitable for tool handles.",
+    "collect",
+    "stick",
+    3,
+    30,
+    0
+  ],
+  [
+    "A Coil of Rope",
+    "Recover a coil of rope from the ranger's outdoor stores.",
+    "collect",
+    "rope",
+    1,
+    40,
+    1
+  ],
+  [
+    "Canvas for Shelter",
+    "Collect a weatherproof canvas sheet from the crash debris.",
+    "collect",
+    "canvas",
+    1,
+    38,
+    1
+  ],
+  [
+    "Repair Cloth",
+    "Gather three usable cloth scraps for field repairs.",
+    "collect",
+    "cloth",
+    3,
+    34,
+    0
+  ],
+  [
+    "Needle and Thread",
+    "Recover two spools of waxed thread from the ranger supplies.",
+    "collect",
+    "thread",
+    2,
+    38,
+    1
+  ],
+  [
+    "Leather Satchel",
+    "Find a usable leather piece among the old orchard stores.",
+    "collect",
+    "leather",
+    1,
+    42,
+    2
+  ],
+  [
+    "A Natural Shed",
+    "Collect a naturally shed hide from the deer-glen supply area.",
+    "collect",
+    "hide",
+    1,
+    42,
+    2
+  ],
+  [
+    "Feathers for Insulation",
+    "Gather three wild feathers from the quiet glade.",
+    "collect",
+    "feather",
+    3,
+    34,
+    1
+  ],
+  [
+    "Metal Salvage",
+    "Recover two pieces of scrap metal from the aircraft field.",
+    "collect",
+    "scrap_metal",
+    2,
+    40,
+    1
+  ],
+  [
+    "A Sharper Edge",
+    "Craft a stone hatchet from branches, stone and fibre.",
+    "craft",
+    "stone_axe",
+    1,
+    42,
+    1
+  ],
+  [
+    "A Safe Hearth",
+    "Prepare a campfire kit with dry fuel and stone.",
+    "craft",
+    "campfire_kit",
+    1,
+    40,
+    1
+  ],
+  [
+    "Field Dressing",
+    "Craft two clean cloth bandages for the expedition kit.",
+    "craft",
+    "bandage",
+    2,
+    36,
+    1
+  ],
+  [
+    "Mint for the Thermos",
+    "Brew herbal tea with mint, herbs and clean water.",
+    "craft",
+    "herbal_tea",
+    1,
+    38,
+    1
+  ],
+  [
+    "A Reusable Flask",
+    "Craft a water flask from leather and waxed thread.",
+    "craft",
+    "water_flask",
+    1,
+    44,
+    2
+  ],
+  [
+    "A Dry Sleeping Place",
+    "Prepare a lean-to kit for a wet night in the valley.",
+    "craft",
+    "lean_to_kit",
+    1,
+    42,
+    2
+  ],
+  [
+    "A Better Work Surface",
+    "Assemble a portable field workbench kit.",
+    "craft",
+    "workbench_kit",
+    1,
+    44,
+    2
+  ],
+  [
+    "Catch the Rain",
+    "Craft a rain collector kit for exposed campsites.",
+    "craft",
+    "rain_collector_kit",
+    1,
+    42,
+    2
+  ],
+  [
+    "Patient Angler",
+    "Craft a fishing rod for the creek pools.",
+    "craft",
+    "fishing_rod",
+    1,
+    40,
+    2
+  ],
+  [
+    "Light for the Trail",
+    "Prepare two hand torches for the cave route.",
+    "craft",
+    "torch",
+    2,
+    38,
+    1
+  ],
+  [
+    "Stormproof Lighting",
+    "Craft a storm lantern from salvaged metal and glass.",
+    "craft",
+    "lantern",
+    1,
+    48,
+    3
+  ],
+  [
+    "Food for the Ridge",
+    "Prepare two trail rations for a longer expedition.",
+    "craft",
+    "trail_ration",
+    2,
+    40,
+    2
+  ],
+  [
+    "A Portable Signal",
+    "Assemble a signal beacon from recovered radio parts.",
+    "craft",
+    "signal_beacon",
+    1,
+    52,
+    4
+  ],
+  [
+    "A Careful Repair",
+    "Craft a repair kit for the ranger equipment.",
+    "craft",
+    "repair_kit",
+    1,
+    44,
+    2
+  ],
+  [
+    "A Soothing Salve",
+    "Prepare herbal salve from resin and gathered plants.",
+    "craft",
+    "salve",
+    1,
+    40,
+    2
+  ],
+  [
+    "Warm Supper",
+    "Make a mushroom stew with herbs and clean water.",
+    "craft",
+    "mushroom_stew",
+    1,
+    42,
+    2
+  ],
+  [
+    "Clothing for the Ridge",
+    "Craft a warm cloak for cold high-country conditions.",
+    "craft",
+    "warm_cloak",
+    1,
+    50,
+    3
+  ],
+  [
+    "A Fire of Your Own",
+    "Place two campfires at separate safe campsites.",
+    "build",
+    "campfire",
+    2,
+    40,
+    1
+  ],
+  [
+    "A Roof Before Rain",
+    "Build a lean-to where the trail meets the open clearing.",
+    "build",
+    "lean_to",
+    1,
+    38,
+    1
+  ],
+  [
+    "The Portable Workshop",
+    "Place a field workbench in a useful location.",
+    "build",
+    "workbench",
+    1,
+    40,
+    2
+  ],
+  [
+    "Rain on the Canvas",
+    "Place a rain collector at an exposed campsite.",
+    "build",
+    "rain_collector",
+    1,
+    40,
+    2
+  ],
+  [
+    "Two Warm Camps",
+    "Build two campfires in different parts of Greywake.",
+    "build",
+    "campfire",
+    2,
+    46,
+    2
+  ],
+  [
+    "Shelters Along the Route",
+    "Build two lean-tos to mark a longer walking route.",
+    "build",
+    "lean_to",
+    2,
+    46,
+    3
+  ],
+  [
+    "Workshop Network",
+    "Place two field workbenches in separate camps.",
+    "build",
+    "workbench",
+    2,
+    48,
+    3
+  ],
+  [
+    "Water for the Camps",
+    "Place two rain collectors at separate campsites.",
+    "build",
+    "rain_collector",
+    2,
+    48,
+    3
+  ],
+  [
+    "A Few Quiet Minutes",
+    "Spend five minutes exploring without rushing the trail.",
+    "survive",
+    "minutes",
+    5,
+    28,
+    0
+  ],
+  [
+    "A Longer Walk",
+    "Remain in the valley for ten minutes and keep your supplies ready.",
+    "survive",
+    "minutes",
+    10,
+    32,
+    0
+  ],
+  [
+    "Weathering the Cloud",
+    "Spend twelve minutes outdoors while the weather changes.",
+    "survive",
+    "minutes",
+    12,
+    34,
+    1
+  ],
+  [
+    "A Full Field Check",
+    "Stay out for fifteen minutes and monitor your survival supplies.",
+    "survive",
+    "minutes",
+    15,
+    38,
+    1
+  ],
+  [
+    "The Patient Survey",
+    "Continue exploring for eighteen minutes between landmarks.",
+    "survive",
+    "minutes",
+    18,
+    40,
+    2
+  ],
+  [
+    "An Afternoon in Greywake",
+    "Spend twenty-two minutes in the valley and complete a field task.",
+    "survive",
+    "minutes",
+    22,
+    44,
+    2
+  ],
+  [
+    "The Long Expedition",
+    "Remain prepared through thirty minutes of exploration.",
+    "survive",
+    "minutes",
+    30,
+    52,
+    3
+  ],
+  [
+    "A Day of Fieldwork",
+    "Complete thirty-five minutes of sustained valley exploration.",
+    "survive",
+    "minutes",
+    35,
+    58,
+    4
+  ],
+  [
+    "Copper for the Console",
+    "Collect two lengths of wire for the damaged radio circuit.",
+    "collect",
+    "wire",
+    2,
+    38,
+    1
+  ],
+  [
+    "Glass from the Cabin",
+    "Recover one usable piece of glass from the ranger supplies.",
+    "collect",
+    "glass",
+    1,
+    34,
+    1
+  ],
+  [
+    "Orchard Hazelnuts",
+    "Gather five hazelnuts from the old orchard.",
+    "collect",
+    "nuts",
+    5,
+    36,
+    1
+  ],
+  [
+    "Creekside Mint",
+    "Collect three sprigs of wild mint beside the water.",
+    "collect",
+    "mint",
+    3,
+    32,
+    0
+  ],
+  [
+    "Apples for the Stores",
+    "Gather three apples from the abandoned orchard.",
+    "collect",
+    "apple",
+    3,
+    34,
+    1
+  ],
+  [
+    "Pears for the Stores",
+    "Collect three ripe pears from the orchard edge.",
+    "collect",
+    "pear",
+    3,
+    34,
+    1
+  ],
+  [
+    "Wild Garlic Patch",
+    "Gather two wild-garlic bulbs from the shaded hollow.",
+    "collect",
+    "wild_garlic",
+    2,
+    36,
+    1
+  ],
+  [
+    "The Hollow Tree",
+    "Find a portion of honey from the hollow-tree supply cache.",
+    "collect",
+    "honey",
+    1,
+    42,
+    2
+  ],
+  [
+    "Bridge Supply Tin",
+    "Recover the dried trout from the old bridge supply tin.",
+    "collect",
+    "dried_fish",
+    1,
+    38,
+    1
+  ],
+  [
+    "Creek Pool Record",
+    "Gather two trout from the creekside supply pool.",
+    "collect",
+    "fish",
+    2,
+    40,
+    2
+  ],
+  [
+    "Missing Map Fragment",
+    "Recover the torn survey-map fragment from the ranger supplies.",
+    "collect",
+    "map_fragment",
+    1,
+    44,
+    2
+  ],
+  [
+    "A Trail of Supplies",
+    "Collect one more field battery to keep expedition equipment running.",
+    "collect",
+    "battery",
+    1,
+    42,
+    3
+  ]
 ];
-const sideDescriptions = [
-  "Gather supplies from the forest edge and leave the place tidy.",
-  "Help preserve the old ranger routes with a little practical work.",
-  "Explore the damp woodland and collect a useful natural resource.",
-  "Prepare a safe campsite before the next change in weather.",
-  "Follow the marked path and learn a little more about the valley.",
-  "Find the small details left behind by the missing expedition."
-];
-const collectTargets = ["wood","stone","berry","herb","mushroom","fiber","resin","clean_water","branch","log","flint","mint"];
-const craftTargets = ["bandage","torch","stone_axe","herbal_tea","water_flask","campfire_kit","lean_to_kit","fishing_rod","lantern","workbench_kit","trail_ration","repair_kit"];
-const discoverTargets = ["old-bridge","lake-shore","river-bend","mushroom-hollow","north-ridge","south-gorge","orchard","windfall-camp","fern-gully","stone-arch","quiet-pines","west-spring"];
-const buildTargets = ["campfire","lean_to","workbench","rain_collector"];
-
 export const QUESTS = [
-  ...story.map((q, index) => ({
-    id: q[0], title: q[1], description: q[2], type: "story", objectiveType: q[3],
-    target: q[4], amount: q[5], rewardXP: q[6], chapter: index + 1, requiresStory: index
+  ...story.map((q,index)=>({
+    id:q[0],title:q[1],description:q[2],type:"story",objectiveType:q[3],
+    target:q[4],amount:q[5],rewardXP:q[6],chapter:index+1,requiresStory:index
   })),
-  ...Array.from({ length: 88 }, (_, index) => {
-    const n = index + 1;
-    const mode = index % 5;
-    const target = mode === 0 ? collectTargets[index % collectTargets.length]
-      : mode === 1 ? craftTargets[index % craftTargets.length]
-      : mode === 2 ? discoverTargets[index % discoverTargets.length]
-      : mode === 3 ? buildTargets[index % buildTargets.length] : "minutes";
-    const objectiveType = ["collect","craft","discover","build","survive"][mode];
-    const title = sideTitles[index % sideTitles.length] + (n > sideTitles.length ? " " + (Math.floor((n - 1) / sideTitles.length) + 1) : "");
-    const description = objectiveType === "collect" ? "Gather " + target.replaceAll("_"," ") + " for the valley field stores."
-      : objectiveType === "craft" ? "Prepare " + target.replaceAll("_"," ") + " using the field kit."
-      : objectiveType === "discover" ? "Explore and mark the " + target.replaceAll("-"," ") + " on your map."
-      : objectiveType === "build" ? "Construct a useful " + target.replaceAll("_"," ") + " at a suitable campsite."
-      : "Spend a little time exploring, observing, and surviving in Greywake.";
-    return {
-      id: "side-" + String(n).padStart(3,"0"),
-      title,
-      description: sideDescriptions[index % sideDescriptions.length] + " " + description,
-      type: "side",
-      objectiveType,
-      target,
-      amount: objectiveType === "collect" ? 2 + (index % 4) : objectiveType === "survive" ? 45 + (index % 4) * 30 : objectiveType === "discover" ? 1 : 1,
-      rewardXP: 20 + (index % 7) * 5,
-      requiresStory: 2 + Math.floor(index / 22)
-    };
-  })
+  ...SIDE_QUEST_ROWS.map((q,index)=>({
+    id:"side-"+String(index+1).padStart(3,"0"),
+    title:q[0],description:q[1],type:"side",objectiveType:q[2],
+    target:q[3],amount:q[4],rewardXP:q[5],requiresStory:q[6]
+  }))
 ];
 
 export const RECIPES = [
