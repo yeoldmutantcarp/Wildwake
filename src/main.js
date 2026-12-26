@@ -711,82 +711,29 @@ if(new URLSearchParams(window.location.search).has("qa")){
         }
         return {position:player.getPosition(),ticks:qaGameTickCount};
       },
-      raycastScreen(clientX,clientY){
+      probeGroundGrid(points=[]){
+        camera.updateMatrixWorld(true);
         const rect=canvas.getBoundingClientRect();
-        const ndc=new THREE.Vector2(
-          ((clientX-rect.left)/rect.width)*2-1,
-          -(((clientY-rect.top)/rect.height)*2-1)
-        );
+        const gl=renderer.getContext();
         const raycaster=new THREE.Raycaster();
-        raycaster.setFromCamera(ndc,camera);
-        const targets=scene.children.filter(object=>object.isInstancedMesh?object.name.startsWith("Greywake instanced foliage"):!world.worldObjects.includes(object));
-        const hits=raycaster.intersectObjects(targets,true);
-        const bounds={
-          left:rect.left,top:rect.top,width:rect.width,height:rect.height,
-          innerWidth:window.innerWidth,innerHeight:window.innerHeight,
-          dpr:window.devicePixelRatio,canvasWidth:canvas.width,canvasHeight:canvas.height
-        };
-        const cameraState={
-          left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom,zoom:camera.zoom,
-          position:camera.position.toArray().map(value=>Number(value.toFixed(2)))
-        };
-        const htmlStack=document.elementsFromPoint(clientX,clientY).slice(0,6).map(element=>{
-          const style=getComputedStyle(element);
-          const box=element.getBoundingClientRect();
+        renderer.render(scene,camera);
+        return points.map(([clientX,clientY])=>{
+          const ndc=new THREE.Vector2(
+            ((clientX-rect.left)/rect.width)*2-1,
+            -(((clientY-rect.top)/rect.height)*2-1)
+          );
+          raycaster.setFromCamera(ndc,camera);
+          const hits=raycaster.intersectObject(world.terrain,false);
+          const x=Math.max(0,Math.min(canvas.width-1,Math.floor((clientX-rect.left)/rect.width*canvas.width)));
+          const y=Math.max(0,Math.min(canvas.height-1,Math.floor((rect.bottom-clientY)/rect.height*canvas.height)));
+          const pixel=new Uint8Array(4);
+          gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
           return {
-            tag:element.tagName,id:element.id||"",className:typeof element.className==="string"?element.className:"",
-            zIndex:style.zIndex,pointerEvents:style.pointerEvents,opacity:style.opacity,
-            background:style.backgroundColor,backgroundImage:style.backgroundImage,
-            bounds:[box.left,box.top,box.width,box.height].map(value=>Number(value.toFixed(1)))
+            screen:[clientX,clientY],
+            hit:hits[0]?hits[0].point.toArray().map(value=>Number(value.toFixed(2))):null,
+            pixel:Array.from(pixel)
           };
         });
-        // Read one pixel from the actual WebGL framebuffer after a fresh scene render.
-        renderer.render(scene,camera);
-        const gl=renderer.getContext();
-        const readX=Math.max(0,Math.min(canvas.width-1,Math.floor((clientX-rect.left)/rect.width*canvas.width)));
-        const readY=Math.max(0,Math.min(canvas.height-1,Math.floor((rect.bottom-clientY)/rect.height*canvas.height)));
-        const framebufferPixel=new Uint8Array(4);
-        gl.readPixels(readX,readY,1,1,gl.RGBA,gl.UNSIGNED_BYTE,framebufferPixel);
-        return {
-          bounds,camera:cameraState,requested:[clientX,clientY],htmlStack,
-          framebufferPixel:{x:readX,y:readY,rgba:Array.from(framebufferPixel)},
-          hits:hits.slice(0,8).map(hit=>{
-          const worldPosition=new THREE.Vector3();
-          hit.object.getWorldPosition(worldPosition);
-          const ancestry=[];
-          let parent=hit.object.parent;
-          while(parent&&ancestry.length<5){
-            ancestry.push({type:parent.type,name:parent.name||"(unnamed)"});
-            parent=parent.parent;
-          }
-          const texture=hit.object.material?.map;
-          let textureSample=null;
-          if(texture?.image?.getContext&&hit.uv){
-            const repeat=texture.repeat||{x:1,y:1};
-            const offset=texture.offset||{x:0,y:0};
-            const u=((hit.uv.x*repeat.x+offset.x)%1+1)%1;
-            const v=((hit.uv.y*repeat.y+offset.y)%1+1)%1;
-            const sourceV=texture.flipY?1-v:v;
-            const px=Math.min(texture.image.width-1,Math.floor(u*texture.image.width));
-            const py=Math.min(texture.image.height-1,Math.floor(sourceV*texture.image.height));
-            const rgba=texture.image.getContext("2d").getImageData(px,py,1,1).data;
-            textureSample={uv:[hit.uv.x,hit.uv.y],flipY:texture.flipY,pixel:[px,py],rgba:[rgba[0],rgba[1],rgba[2],rgba[3]]};
-          }
-          return {
-            name:hit.object.name||"(unnamed)",
-            type:hit.object.type,
-            geometry:hit.object.geometry?.type||null,
-            material:hit.object.material?.type||null,
-            colour:hit.object.material?.color?.getHexString?.()||null,
-            map:!!texture,
-            textureSample,
-            opacity:hit.object.material?.opacity??null,
-            objectPosition:worldPosition.toArray().map(value=>Number(value.toFixed(2))),
-            point:hit.point.toArray().map(value=>Number(value.toFixed(2))),
-            ancestry
-          };
-        })
-        };
       },
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
