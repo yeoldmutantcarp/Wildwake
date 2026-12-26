@@ -1,0 +1,10 @@
+{
+  "name": "wildwake",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Wildwake: Echoes of the Forgotten — a 2.5D wilderness survival adventure.",
+  "scripts": {
+    "test": "node tests/validate-project.mjs"
+  }
+}
