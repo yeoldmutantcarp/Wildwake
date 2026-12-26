@@ -261,6 +261,7 @@ export function createPlayer(THREE,scene,world) {
   return {
     root,update,setInput,setPosition,getPosition,canOccupy,reset,
     get stamina(){return stamina;},
+    isInputDown(code){return !!keys[String(code).toLowerCase()];},
     get yaw(){return heading;},
     setStamina(value){stamina=Math.max(0,Math.min(100,value));},
     use(){toolMotion=1.05;}
