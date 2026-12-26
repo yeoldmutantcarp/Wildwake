@@ -225,6 +225,80 @@ export function buildWorld(THREE, scene, game) {
   creekMesh.name="Greywake creek ribbon";
   scene.add(creekMesh);
 
+  // Narrow gravel/mud margins soften the edge of the creek ribbon.
+  const bankPositions=[];
+  const bankUvs=[];
+  const bankIndices=[];
+  for(const side of [-1,1]){
+    const first=bankPositions.length/3;
+    for(let i=0;i<=creekSegments;i++){
+      const t=i/creekSegments;
+      const centre=creekCurve.getPointAt(t);
+      const tangent=creekCurve.getTangentAt(t);
+      const normalX=-tangent.z;
+      const normalZ=tangent.x;
+      const waterWidth=2.0+Math.sin(t*Math.PI*9)*0.42;
+      const marginWidth=1.05+Math.sin(t*Math.PI*13+side)*0.28;
+      const innerX=centre.x+normalX*waterWidth*side;
+      const innerZ=centre.z+normalZ*waterWidth*side;
+      const outerX=centre.x+normalX*(waterWidth+marginWidth)*side;
+      const outerZ=centre.z+normalZ*(waterWidth+marginWidth)*side;
+      bankPositions.push(innerX,heightAt(innerX,innerZ)+0.055,innerZ);
+      bankPositions.push(outerX,heightAt(outerX,outerZ)+0.035,outerZ);
+      bankUvs.push(t*8,0,t*8,1);
+      if(i<creekSegments){
+        const a=first+i*2;
+        bankIndices.push(a,a+1,a+2,a+1,a+3,a+2);
+      }
+    }
+  }
+  const bankGeo=new THREE.BufferGeometry();
+  bankGeo.setAttribute("position",new THREE.Float32BufferAttribute(bankPositions,3));
+  bankGeo.setAttribute("uv",new THREE.Float32BufferAttribute(bankUvs,2));
+  bankGeo.setIndex(bankIndices);
+  bankGeo.computeVertexNormals();
+  const bankMaterial=pbr.rock.clone();
+  bankMaterial.color.setHex(0xb5a17c);
+  bankMaterial.side=THREE.DoubleSide;
+  bankMaterial.bumpScale=.07;
+  bankMaterial.roughness=.98;
+  const creekBanks=new THREE.Mesh(bankGeo,bankMaterial);
+  creekBanks.name="Creek gravel and muddy banks";
+  creekBanks.receiveShadow=true;
+  scene.add(creekBanks);
+  worldObjects.push(creekBanks);
+
+  // Small scattered stones create a readable transition from gravel to water.
+  const pebbleGeo=new THREE.DodecahedronGeometry(.5,0);
+  const pebbleMesh=new THREE.InstancedMesh(pebbleGeo,pbr.rock,150);
+  pebbleMesh.name="Creekside pebbles";
+  pebbleMesh.castShadow=false;
+  pebbleMesh.receiveShadow=false;
+  const pebbleTransform=new THREE.Object3D();
+  for(let index=0;index<150;index++){
+    const t=.025+random()*.95;
+    const centre=creekCurve.getPointAt(t);
+    const tangent=creekCurve.getTangentAt(t);
+    const normalX=-tangent.z;
+    const normalZ=tangent.x;
+    const side=random()<.5?-1:1;
+    const waterWidth=2.0+Math.sin(t*Math.PI*9)*.42;
+    const offset=waterWidth+.22+random()*1.2;
+    const x=centre.x+normalX*offset*side;
+    const z=centre.z+normalZ*offset*side;
+    const size=.16+random()*.32;
+    pebbleTransform.position.set(x,heightAt(x,z)+size*.34,z);
+    pebbleTransform.rotation.set(random()*.45,random()*Math.PI,random()*.35);
+    pebbleTransform.scale.set(size*(.8+random()*.45),size*(.55+random()*.35),size*(.8+random()*.5));
+    pebbleTransform.updateMatrix();
+    pebbleMesh.setMatrixAt(index,pebbleTransform.matrix);
+    pebbleMesh.setColorAt(index,new THREE.Color(.82+random()*.18,.8+random()*.16,.76+random()*.16));
+  }
+  pebbleMesh.instanceMatrix.needsUpdate=true;
+  pebbleMesh.computeBoundingSphere();
+  scene.add(pebbleMesh);
+  worldObjects.push(pebbleMesh);
+
   // Forest floor details use shared geometries and materials to keep the world efficient.
   const trunkGeo = new THREE.CylinderGeometry(.24,.48,8.8,14,4);
   function createFoliageSprayGeometry(){
