@@ -35,7 +35,7 @@ try{
   await mkdir(artifacts,{recursive:true});
   browser=await chromium.launch({
     headless:true,
-    args:["--no-sandbox","--enable-webgl","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]
+    args:["--no-sandbox","--enable-webgl","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows"]
   });
   const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
   page.on("pageerror",error=>failures.push("pageerror: "+error.message));
@@ -79,13 +79,15 @@ try{
   const before=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
   const countersBefore=await page.evaluate(()=>({frames:window.__WILDWAKE_QA__.frameCount,ticks:window.__WILDWAKE_QA__.gameTickCount}));
   const directionBefore=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
-  await page.evaluate(()=>window.focus());
+  await page.bringToFront();
   await page.keyboard.down("w");
   await page.waitForTimeout(120);
   const inputRegistered=await page.evaluate(()=>({
     inputW:window.__WILDWAKE_QA__.inputW,
     paused:window.__WILDWAKE_QA__.paused,
-    activePanel:window.__WILDWAKE_QA__.activePanel
+    activePanel:window.__WILDWAKE_QA__.activePanel,
+    visibility:document.visibilityState,
+    focused:document.hasFocus()
   }));
   await page.waitForTimeout(780);
   const inputHeld=await page.evaluate(()=>window.__WILDWAKE_QA__.inputW);
