@@ -711,6 +711,24 @@ if(new URLSearchParams(window.location.search).has("qa")){
         }
         return {position:player.getPosition(),ticks:qaGameTickCount};
       },
+      raycastScreen(clientX,clientY){
+        const rect=canvas.getBoundingClientRect();
+        const ndc=new THREE.Vector2(
+          ((clientX-rect.left)/rect.width)*2-1,
+          -(((clientY-rect.top)/rect.height)*2-1)
+        );
+        const raycaster=new THREE.Raycaster();
+        raycaster.setFromCamera(ndc,camera);
+        const hits=raycaster.intersectObjects(scene.children,true);
+        return hits.slice(0,5).map(hit=>({
+          name:hit.object.name||"(unnamed)",
+          type:hit.object.type,
+          material:hit.object.material?.type||null,
+          colour:hit.object.material?.color?.getHexString?.()||null,
+          opacity:hit.object.material?.opacity??null,
+          point:hit.point.toArray().map(value=>Number(value.toFixed(2)))
+        }));
+      },
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
       get cameraDirection(){return cameraRig.direction.toArray();},
