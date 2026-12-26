@@ -719,15 +719,30 @@ if(new URLSearchParams(window.location.search).has("qa")){
         );
         const raycaster=new THREE.Raycaster();
         raycaster.setFromCamera(ndc,camera);
-        const hits=raycaster.intersectObjects([world.terrain,...world.waterSurfaces],false);
-        return hits.slice(0,5).map(hit=>({
-          name:hit.object.name||"(unnamed)",
-          type:hit.object.type,
-          material:hit.object.material?.type||null,
-          colour:hit.object.material?.color?.getHexString?.()||null,
-          opacity:hit.object.material?.opacity??null,
-          point:hit.point.toArray().map(value=>Number(value.toFixed(2)))
-        }));
+        const targets=scene.children.filter(object=>!object.isInstancedMesh);
+        const hits=raycaster.intersectObjects(targets,true);
+        return hits.slice(0,8).map(hit=>{
+          const worldPosition=new THREE.Vector3();
+          hit.object.getWorldPosition(worldPosition);
+          const ancestry=[];
+          let parent=hit.object.parent;
+          while(parent&&ancestry.length<5){
+            ancestry.push({type:parent.type,name:parent.name||"(unnamed)"});
+            parent=parent.parent;
+          }
+          return {
+            name:hit.object.name||"(unnamed)",
+            type:hit.object.type,
+            geometry:hit.object.geometry?.type||null,
+            material:hit.object.material?.type||null,
+            colour:hit.object.material?.color?.getHexString?.()||null,
+            map:!!hit.object.material?.map,
+            opacity:hit.object.material?.opacity??null,
+            objectPosition:worldPosition.toArray().map(value=>Number(value.toFixed(2))),
+            point:hit.point.toArray().map(value=>Number(value.toFixed(2))),
+            ancestry
+          };
+        });
       },
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
