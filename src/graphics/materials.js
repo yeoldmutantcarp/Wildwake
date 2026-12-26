@@ -24,10 +24,13 @@ function valueNoise(x,y,scale,seed) {
   const ix=Math.floor(px), iy=Math.floor(py);
   const fx=px-ix, fy=py-iy;
   const u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy);
-  const a=latticeHash(ix,iy,seed);
-  const b=latticeHash(ix+1,iy,seed);
-  const c=latticeHash(ix,iy+1,seed);
-  const d=latticeHash(ix+1,iy+1,seed);
+  const wrap=(value,period)=>((value%period)+period)%period;
+  const x0=wrap(ix,scale),x1=wrap(ix+1,scale);
+  const y0=wrap(iy,scale),y1=wrap(iy+1,scale);
+  const a=latticeHash(x0,y0,seed);
+  const b=latticeHash(x1,y0,seed);
+  const c=latticeHash(x0,y1,seed);
+  const d=latticeHash(x1,y1,seed);
   const top=a+(b-a)*u;
   const bottom=c+(d-c)*u;
   return top+(bottom-top)*v;
