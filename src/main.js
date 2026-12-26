@@ -324,6 +324,43 @@ function useItem(id) {
     saveGame(false);
   }
 }
+function restAtCampsite(piece){
+  if(!piece||!["campfire","lean_to"].includes(piece.type))return false;
+  const p=player.getPosition();
+  const distance=distance2(p.x,p.z,piece.x,piece.z);
+  if(distance>5.2){
+    toast("Move closer to the campsite to rest.");
+    return false;
+  }
+
+  const byFire=piece.type==="campfire";
+  const durationMinutes=30;
+  const wellSupplied=hunger>=35&&thirst>=35;
+  player.setStamina(100);
+  warmth=clamp(warmth+(byFire?32:20),0,100);
+  hunger=clamp(hunger-2.5,0,100);
+  thirst=clamp(thirst-3.5,0,100);
+  if(wellSupplied)health=clamp(health+(byFire?6:4),0,100);
+
+  gameHours+=durationMinutes/60;
+  if(gameHours>=24){
+    gameHours-=24;
+    gameDay++;
+    toast("A new day begins in Greywake.");
+  }
+  world.updateDaylight(gameHours);
+  recordProgress("survive","minutes",durationMinutes);
+  xp+=3;
+  player.use();
+  updateHUD();
+  renderTracker();
+  saveGame(false);
+
+  const place=byFire?"beside the campfire":"under the lean-to";
+  toast("You rest for 30 minutes "+place+". Stamina restored and warmth recovered.");
+  return true;
+}
+
 function collectNearby() {
   const p = player.getPosition();
   const target = world.nearby(p,5.2);
@@ -373,10 +410,8 @@ function collectNearby() {
     }else if(piece.type==="workbench"){
       toast("The workbench is ready. Open Crafting to prepare field equipment.");
       openPanel("crafting");
-    }else if(piece.type==="campfire"){
-      toast("The campfire is burning. Rest nearby to recover warmth.");
-    }else if(piece.type==="lean_to"){
-      toast("The lean-to shelters this small area from the worst of the weather.");
+    }else if(piece.type==="campfire"||piece.type==="lean_to"){
+      restAtCampsite(piece);
     }
   }
 }
