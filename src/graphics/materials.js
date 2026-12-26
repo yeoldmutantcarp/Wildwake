@@ -159,9 +159,9 @@ function paintLeaves(size,seed) {
       const fine=valueNoise(x/size,y/size,130,seed+4);
       const hue=broad*0.68+fine*0.32;
       const i=(y*size+x)*4;
-      image.data[i]=36+hue*46;
-      image.data[i+1]=78+hue*75;
-      image.data[i+2]=30+hue*38;
+      image.data[i]=45+hue*42;
+      image.data[i+1]=92+hue*76;
+      image.data[i+2]=34+hue*30;
       image.data[i+3]=255;
     }
   }
@@ -259,7 +259,7 @@ export function createWorldMaterials(THREE) {
   return {
     ground:new THREE.MeshStandardMaterial({map:groundMap,bumpMap:groundBump,bumpScale:.08,roughness:.96,metalness:0}),
     bark:new THREE.MeshStandardMaterial({map:barkMap,bumpMap:barkBump,bumpScale:.16,roughness:.94,metalness:0}),
-    leaves:new THREE.MeshStandardMaterial({map:leafMap,roughness:.88,metalness:0}),
+    leaves:new THREE.MeshStandardMaterial({map:leafMap,roughness:.9,metalness:0,side:THREE.DoubleSide}),
     rock:new THREE.MeshStandardMaterial({map:rockMap,bumpMap:rockBump,bumpScale:.14,roughness:.98,metalness:0}),
     wood:new THREE.MeshStandardMaterial({map:woodMap,bumpMap:woodBump,bumpScale:.1,roughness:.88,metalness:0}),
     water:new THREE.MeshPhysicalMaterial({color:0x367f96,normalMap:waterNormal,normalScale:new THREE.Vector2(.55,.55),roughness:.13,metalness:.035,transparent:true,opacity:.8,clearcoat:.96,clearcoatRoughness:.1}),
