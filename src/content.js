@@ -107,8 +107,8 @@ export const FEATURES = FEATURE_NAMES.map((name, index) => ({
 }));
 
 const story = [
-  ["story-01","Signal in the Static","Find the damaged emergency radio beside the crash site.","discover","crash-site",1,45],
-  ["story-02","A Place to Return To","Reach the old ranger cabin and inspect its field map.","discover","ranger-cabin",1,55],
+  ["story-01","Signal in the Static","Inspect the damaged emergency radio beside the crash site.","interact","crash-radio",1,45],
+  ["story-02","A Place to Return To","Inspect the field map pinned outside the old ranger cabin.","interact","ranger-map",1,55],
   ["story-03","First Night, First Fire","Build a small campfire before the valley gets dark.","build","campfire",1,65],
   ["story-04","Water in the Wild","Collect clean water from a spring or creek source.","collect","clean_water",3,70],
   ["story-05","A Better Edge","Craft a stone hatchet for gathering supplies.","craft","stone_axe",1,80],
@@ -117,7 +117,7 @@ const story = [
   ["story-08","The Quiet Relay","Recover two radio components from old field caches.","collect","radio_part",2,110],
   ["story-09","Above the Tree Line","Climb to the weathered lookout on the ridge.","discover","lookout",1,120],
   ["story-10","Voices Between Pines","Assemble a portable signal beacon at your workbench.","craft","signal_beacon",1,135],
-  ["story-11","The Old Frequency","Reach the abandoned relay tower and inspect its console.","discover","radio-tower",1,150],
+  ["story-11","The Old Frequency","Inspect the abandoned relay tower control console.","interact","relay-console",1,150],
   ["story-12","Echoes of the Forgotten","Find the final survey marker on the northern ridge.","discover","north-marker",1,250]
 ];
 
