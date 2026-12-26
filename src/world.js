@@ -227,7 +227,47 @@ export function buildWorld(THREE, scene, game) {
 
   // Forest floor details use shared geometries and materials to keep the world efficient.
   const trunkGeo = new THREE.CylinderGeometry(.24,.48,8.8,14,4);
-  const crownGeo = new THREE.IcosahedronGeometry(0.9,1);
+  function createFoliageSprayGeometry(){
+    const positions=[];
+    const uvs=[];
+    const indices=[];
+    const leafLengths=[.94,1.18,1.04,.82,1.27,.9,1.12,.86,1.2];
+    const leafWidths=[.17,.2,.16,.14,.19,.15,.18,.14,.18];
+    for(let leaf=0;leaf<leafLengths.length;leaf++){
+      const angle=leaf*2.399963229728653;
+      const dx=Math.cos(angle);
+      const dz=Math.sin(angle);
+      const px=-dz;
+      const pz=dx;
+      const length=leafLengths[leaf];
+      const width=leafWidths[leaf];
+      const base=positions.length/3;
+      const points=[
+        [dx*.025,0,dz*.025],
+        [dx*length*.34+px*width,.22*length,dz*length*.34+pz*width],
+        [dx*length*.58,.39*length,dz*length*.58],
+        [dx*length*.34-px*width,.22*length,dz*length*.34-pz*width],
+        [dx*length,.18*length,dz*length]
+      ];
+      for(let point=0;point<points.length;point++){
+        positions.push(...points[point]);
+        uvs.push(point===0||point===4?0.5:point===1?0:1,point/4);
+      }
+      indices.push(
+        base,base+1,base+2,
+        base,base+2,base+3,
+        base+2,base+1,base+4,
+        base+2,base+4,base+3
+      );
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+  const crownGeo=createFoliageSprayGeometry();
   const branchGeo = new THREE.CylinderGeometry(.045,.12,2.7,8,1);
   const rootGeo = new THREE.ConeGeometry(.28,1.55,8,1);
   const canopyMaterials=[shared.leafA,shared.leafB,shared.leafC];
