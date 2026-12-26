@@ -54,7 +54,7 @@ export function buildWorld(THREE, scene, game) {
   const sun = new THREE.DirectionalLight(0xffe7c8, 2.05);
   sun.position.set(-62, 118, 54);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -105;
   sun.shadow.camera.right = 105;
   sun.shadow.camera.top = 105;
@@ -259,14 +259,14 @@ export function buildWorld(THREE, scene, game) {
         crown.position.set(Math.cos(angle)*ring*scale,7.1+(leafIndex%4)*.72+random()*.42,Math.sin(angle)*ring*scale);
         crown.scale.set((.9+random()*.28)*scale,(.72+random()*.28)*scale,(.88+random()*.3)*scale);
         crown.rotation.set(random()*.25,random()*Math.PI,random()*.25);
-        crown.castShadow=true;
-        crown.receiveShadow=true;
+        crown.castShadow=false;
+        crown.receiveShadow=false;
         group.add(crown);
       }
       const top=new THREE.Mesh(crownGeo,shared.leafB);
       top.position.set(0,9.5*scale,0);
       top.scale.set(1.3*scale,1.1*scale,1.28*scale);
-      top.castShadow=true;
+      top.castShadow=false;
       group.add(top);
     }else{
       const tiers=[3.55,5.2,6.9,8.55,10.1];
@@ -276,8 +276,8 @@ export function buildWorld(THREE, scene, game) {
         cone.position.y=tier*scale;
         cone.scale.set(width/2.25,(1.0+(index===0?.14:0))*scale,width/2.25);
         cone.rotation.y=random()*Math.PI*2;
-        cone.castShadow=true;
-        cone.receiveShadow=true;
+        cone.castShadow=false;
+        cone.receiveShadow=false;
         group.add(cone);
       });
       for(let branchIndex=0;branchIndex<6;branchIndex++){
@@ -287,7 +287,7 @@ export function buildWorld(THREE, scene, game) {
         branch.rotation.z=Math.cos(angle)*.86;
         branch.rotation.x=Math.sin(angle)*.86;
         branch.scale.setScalar(scale);
-        branch.castShadow=true;
+        branch.castShadow=false;
         group.add(branch);
       }
     }
@@ -389,7 +389,7 @@ export function buildWorld(THREE, scene, game) {
   grass.instanceMatrix.needsUpdate=true;
   if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
   grass.castShadow=false;
-  grass.receiveShadow=true;
+  grass.receiveShadow=false;
   scene.add(grass);
 
   // Small fern fronds and broadleaf ground plants break up the grass carpet.
@@ -408,7 +408,7 @@ export function buildWorld(THREE, scene, game) {
       leaf.rotation.z=Math.cos(angle)*-.72;
       leaf.rotation.x=Math.sin(angle)*.72;
       leaf.scale.set(.62+random()*.3,.72+random()*.42,.62+random()*.3);
-      leaf.castShadow=true;
+      leaf.castShadow=false;
       fern.add(leaf);
     }
     fern.position.set(x,heightAt(x,z),z);
@@ -429,7 +429,7 @@ export function buildWorld(THREE, scene, game) {
       const bush = new THREE.Mesh(bushGeo, j === 1 ? shared.leafC : bushMat);
       bush.position.set((j - 1) * 0.55, 0.55 + random() * 0.18, (random() - 0.5) * 0.42);
       bush.scale.set(1, 0.9, 0.95);
-      bush.castShadow = true;
+      bush.castShadow = false;
       group.add(bush);
     }
     group.position.set(x, y, z);
