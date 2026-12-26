@@ -783,66 +783,6 @@ if(new URLSearchParams(window.location.search).has("qa")){
         }
         return {position:player.getPosition(),ticks:qaGameTickCount};
       },
-      probeGroundGrid(points=[]){
-        camera.updateMatrixWorld(true);
-        const rect=canvas.getBoundingClientRect();
-        const gl=renderer.getContext();
-        const raycaster=new THREE.Raycaster();
-        renderer.render(scene,camera);
-        return points.map(([clientX,clientY])=>{
-          const ndc=new THREE.Vector2(
-            ((clientX-rect.left)/rect.width)*2-1,
-            -(((clientY-rect.top)/rect.height)*2-1)
-          );
-          raycaster.setFromCamera(ndc,camera);
-          const hits=raycaster.intersectObject(world.terrain,false);
-          const rayOrigin=raycaster.ray.origin.clone();
-          const rayDirection=raycaster.ray.direction.clone();
-          const flatPoint=raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
-          const gapAt=(distance)=>{
-            const x=rayOrigin.x+rayDirection.x*distance;
-            const y=rayOrigin.y+rayDirection.y*distance;
-            const z=rayOrigin.z+rayDirection.z*distance;
-            return y-world.heightAt(x,z);
-          };
-          let analyticGround=null;
-          let previousDistance=0;
-          let previousGap=gapAt(previousDistance);
-          for(let distance=1;distance<=520;distance+=1){
-            const currentGap=gapAt(distance);
-            if(previousGap>=0&&currentGap<=0){
-              let low=previousDistance,high=distance;
-              for(let iteration=0;iteration<24;iteration++){
-                const middle=(low+high)*0.5;
-                if(gapAt(middle)>0)low=middle;else high=middle;
-              }
-              const hitDistance=(low+high)*0.5;
-              analyticGround=[
-                rayOrigin.x+rayDirection.x*hitDistance,
-                rayOrigin.y+rayDirection.y*hitDistance,
-                rayOrigin.z+rayDirection.z*hitDistance
-              ].map(value=>Number(value.toFixed(2)));
-              break;
-            }
-            previousDistance=distance;
-            previousGap=currentGap;
-          }
-          const x=Math.max(0,Math.min(canvas.width-1,Math.floor((clientX-rect.left)/rect.width*canvas.width)));
-          const y=Math.max(0,Math.min(canvas.height-1,Math.floor((rect.bottom-clientY)/rect.height*canvas.height)));
-          const pixel=new Uint8Array(4);
-          gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-          return {
-            screen:[clientX,clientY],
-            hit:hits[0]?hits[0].point.toArray().map(value=>Number(value.toFixed(2))):null,
-            rayOrigin:rayOrigin.toArray().map(value=>Number(value.toFixed(2))),
-            rayDirection:rayDirection.toArray().map(value=>Number(value.toFixed(3))),
-            flatGround:flatPoint?flatPoint.toArray().map(value=>Number(value.toFixed(2))):null,
-            analyticGround,
-            terrainHalfExtent:world.terrainSize*0.5,
-            pixel:Array.from(pixel)
-          };
-        });
-      },
       get isOrthographic(){return camera.isOrthographicCamera;},
       get position(){return player.getPosition();},
       get cameraDirection(){return cameraRig.direction.toArray();},
