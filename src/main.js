@@ -199,7 +199,11 @@ function loadGame() {
     world.setInteracted(interacted);
     worldTimeSeconds = Number.isFinite(state.worldTimeSeconds)?state.worldTimeSeconds:0;
     weatherClock = Number.isFinite(state.weatherClock)?state.weatherClock:0;
-    if(state.currentWeather){currentWeather=state.currentWeather;world.setWeather(currentWeather);}
+    if(state.currentWeather){
+      currentWeather=state.currentWeather;
+      world.setWeather(currentWeather);
+      rain.visible=currentWeather==="Rain";
+    }
     if (state.player) {
       const x = clamp(state.player.x,-world.bounds+4,world.bounds-4);
       const z = clamp(state.player.z,-world.bounds+4,world.bounds-4);
@@ -346,8 +350,8 @@ function collectNearby() {
     if(!result)return;
     interacted=world.getInteracted();
     recordProgress("interact",result.id,1);
-    xp+=24;
-    toast(result.message);
+    if(result.firstVisit)xp+=24;
+    toast(result.firstVisit?result.message:"You check the notes again, but find nothing new.");
     updateHUD();
     renderTracker();
     saveGame(false);
