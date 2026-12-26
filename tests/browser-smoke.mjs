@@ -88,12 +88,15 @@ try{
     activePanel:window.__WILDWAKE_QA__.activePanel
   }));
   await page.waitForTimeout(780);
-  await page.keyboard.up("w");
+  const inputHeld=await page.evaluate(()=>window.__WILDWAKE_QA__.inputW);
   const after=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
   const countersAfter=await page.evaluate(()=>({frames:window.__WILDWAKE_QA__.frameCount,ticks:window.__WILDWAKE_QA__.gameTickCount}));
+  console.log("WASD diagnostic",JSON.stringify({safePath,before,after,inputRegistered,inputHeld,countersBefore,countersAfter,errors:failures})); 
+  await page.keyboard.up("w");
   assert.ok(countersAfter.frames-countersBefore.frames>10,"Chromium animation frames should continue advancing.");
   assert.ok(countersAfter.ticks-countersBefore.ticks>10,"Gameplay updates should continue advancing. Before="+JSON.stringify(countersBefore)+" after="+JSON.stringify(countersAfter));
   assert.equal(inputRegistered.inputW,true,"The W keydown handler should reach the player controller. State: "+JSON.stringify(inputRegistered));
+  assert.equal(inputHeld,true,"The W key should remain held throughout the test.");
   assert.equal(inputRegistered.paused,false,"The game should not be paused during movement QA.");
   assert.equal(inputRegistered.activePanel,null,"No panel should block movement QA.");
   const directionAfter=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
