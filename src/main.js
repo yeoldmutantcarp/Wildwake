@@ -213,6 +213,7 @@ if (hasSave) $("continue-button").hidden = false;
 function startGame(continueSaved=false) {
   if (gameStarted) return;
   gameStarted = true;
+  canvas.requestPointerLock?.();
   titleScreen.classList.remove("screen-visible");
   loadingScreen.classList.add("screen-visible");
   setLoading(12,"Preparing the forest…");
@@ -226,7 +227,6 @@ function startGame(continueSaved=false) {
     renderTracker();
     updateHUD();
     toast("You are awake. Look around and find the wreckage.");
-    canvas.requestPointerLock?.();
   },580);
 }
 function pauseGame() {
