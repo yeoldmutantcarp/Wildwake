@@ -78,6 +78,7 @@ export function buildWorld(THREE, scene, game) {
   const landmarks = LANDMARKS.map((l) => ({ ...l, y: heightAt(l.x, l.z), discovered: false }));
   const landmarkMeshes = {};
   const worldObjects = [];
+  const interactables = [];
   const shared = {
     trunk: pbr.bark,
     trunkLight: pbr.bark.clone(),
@@ -185,10 +186,40 @@ export function buildWorld(THREE, scene, game) {
     new THREE.Vector3(63, 0.8, -13), new THREE.Vector3(54, 0.8, -45)
   ];
   const creekCurve = new THREE.CatmullRomCurve3(creekPoints);
-  const creekMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(creekCurve, 140, 1.15, 12, false),
-    new THREE.MeshStandardMaterial({ color: 0x5e9aa0, roughness: 0.24, metalness: 0.06, transparent: true, opacity: 0.75 })
-  );
+  const creekPositions=[];
+  const creekUvs=[];
+  const creekIndices=[];
+  const creekSegments=220;
+  for(let i=0;i<=creekSegments;i++){
+    const t=i/creekSegments;
+    const centre=creekCurve.getPointAt(t);
+    const tangent=creekCurve.getTangentAt(t);
+    const normalX=-tangent.z;
+    const normalZ=tangent.x;
+    const width=2.0+Math.sin(t*Math.PI*9)*0.42;
+    for(const side of [-1,1]){
+      const x=centre.x+normalX*width*side;
+      const z=centre.z+normalZ*width*side;
+      creekPositions.push(x,heightAt(x,z)+0.11,z);
+      creekUvs.push(t,side===-1?0:1);
+    }
+    if(i<creekSegments){
+      const a=i*2;
+      creekIndices.push(a,a+1,a+2,a+1,a+3,a+2);
+    }
+  }
+  const creekGeo=new THREE.BufferGeometry();
+  creekGeo.setAttribute("position",new THREE.Float32BufferAttribute(creekPositions,3));
+  creekGeo.setAttribute("uv",new THREE.Float32BufferAttribute(creekUvs,2));
+  creekGeo.setIndex(creekIndices);
+  creekGeo.computeVertexNormals();
+  const creekMaterial=shared.water.clone();
+  creekMaterial.side=THREE.DoubleSide;
+  creekMaterial.opacity=0.62;
+  creekMaterial.depthWrite=false;
+  const creekMesh=new THREE.Mesh(creekGeo,creekMaterial);
+  creekMesh.receiveShadow=false;
+  creekMesh.name="Greywake creek ribbon";
   scene.add(creekMesh);
 
   // Forest floor details use shared geometries and materials to keep the world efficient.
@@ -565,6 +596,82 @@ export function buildWorld(THREE, scene, game) {
   makeSign(66, -68, "OLD RELAY");
   makeSign(-71, 44, "QUARTZ CAVE");
 
+  function addInteractable(id,title,x,z,message,build){
+    const group=new THREE.Group();
+    build(group);
+    group.position.set(x,heightAt(x,z),z);
+    group.name="interaction-"+id;
+    scene.add(group);
+    const entry={id,title,x,z,message,mesh:group,used:false};
+    interactables.push(entry);
+    worldObjects.push(group);
+    return entry;
+  }
+
+  // Story props are physical objects in the world, not automatic landmark triggers.
+  const radioLamp=new THREE.MeshStandardMaterial({color:0xe05b45,emissive:0x7c1f14,emissiveIntensity:0.8,roughness:0.35});
+  addInteractable(
+    "crash-radio","Damaged emergency radio",2.7,29.1,
+    "The radio coughs through a wall of static. A broken transmission repeats: “Greywake… survey seven… do not trust the north beacon.”",
+    (g)=>{
+      addBox(g,1.1,0.36,0.72,shared.metal,0,0.22,0);
+      addBox(g,0.92,0.12,0.055,shared.woodDark,0,0.45,0.37);
+      addBox(g,0.22,0.08,0.06,shared.cream,-0.25,0.46,0.41);
+      for(let i=0;i<2;i++){
+        const dial=new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.105,0.075,16),shared.cream);
+        dial.rotation.x=Math.PI/2;
+        dial.position.set(0.12+i*0.28,0.48,0.42);
+        g.add(dial);
+      }
+      const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.04,1.15,8),shared.metal);
+      antenna.position.set(-0.38,0.95,-0.22);
+      antenna.rotation.z=-0.13;
+      antenna.castShadow=true;
+      g.add(antenna);
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),radioLamp);
+      lamp.position.set(0.39,0.48,0.42);
+      g.add(lamp);
+    }
+  );
+  addInteractable(
+    "ranger-map","Ranger's field map",22,16,
+    "The map shows an old footpath from the cabin to Quartz Cave, then north toward a survey marker that has been crossed out in red pencil.",
+    (g)=>{
+      addBox(g,0.14,2.15,0.16,shared.woodDark,-0.85,1.05,0);
+      addBox(g,0.14,2.15,0.16,shared.woodDark,0.85,1.05,0);
+      addBox(g,1.95,0.14,0.18,shared.wood,0,2.02,0);
+      addBox(g,1.95,0.14,0.18,shared.wood,0,0.12,0);
+      addBox(g,1.62,1.62,0.045,shared.cream,0,1.08,0.11);
+      for(let i=0;i<5;i++){
+        const route=addBox(g,0.78-i*0.055,0.025,0.02,shared.leafA,-0.05+i*0.045,0.85+i*0.15,0.145);
+        route.rotation.z=(i%2?0.48:-0.36);
+      }
+      addSphere(g,0.12,radioLamp,0.42,1.54,0.17,1);
+    }
+  );
+  addInteractable(
+    "relay-console","Relay control console",68,-71,
+    "The console replays the final relay log: the northern survey beacon was deliberately powered down after the last team reported an impossible signal.",
+    (g)=>{
+      addBox(g,1.75,1.25,0.85,shared.metal,0,0.72,0);
+      addBox(g,1.48,0.74,0.055,shared.darkRock,0,0.92,0.45);
+      addBox(g,0.92,0.055,0.035,shared.leafA,0,1.13,0.49);
+      for(let i=0;i<3;i++){
+        const dial=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.08,14),shared.cream);
+        dial.rotation.x=Math.PI/2;
+        dial.position.set(-0.43+i*0.43,0.68,0.49);
+        g.add(dial);
+      }
+      const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.07,1.15,8),shared.metal);
+      mast.position.set(0.82,1.35,-0.15);
+      mast.rotation.z=-0.1;
+      mast.castShadow=true;
+      g.add(mast);
+    }
+  );
+
+
+
   const nodeMaterials = {
     branch: shared.wood, log: shared.trunk, stone: shared.rock, flint: shared.darkRock,
     berry: new THREE.MeshStandardMaterial({ color: 0x8b3e56, roughness: 0.45 }),
@@ -744,7 +851,7 @@ export function buildWorld(THREE, scene, game) {
   }
 
   const buildPieces = [];
-  function addBuilt(type, x, z) {
+  function addBuilt(type, x, z, storedWater = 0) {
     const group = new THREE.Group();
     const y = heightAt(x,z);
     let fireParts = null;
@@ -779,7 +886,7 @@ export function buildWorld(THREE, scene, game) {
     }
     group.position.set(x,y,z);
     scene.add(group);
-    buildPieces.push({ type, x, z, mesh:group, ...(fireParts || {}) });
+    buildPieces.push({ type, x, z, mesh:group, water:Math.max(0,Number(storedWater)||0), ...(fireParts || {}) });
     addCollider(x,z,type === "campfire" ? 1.5 : 2.2,type);
     return group;
   }
@@ -812,6 +919,7 @@ export function buildWorld(THREE, scene, game) {
     water.position.y = 1.08 + Math.sin(worldTime * 0.0014) * 0.035;
     water.material.opacity = 0.76 + Math.sin(worldTime * 0.001) * 0.035;
     for (const piece of buildPieces) {
+      if(piece.type==="rain_collector"&&weather==="Rain")piece.water=Math.min(8,piece.water+dt*0.05);
       if (piece.flame && piece.light) {
         const flicker = 0.88 + (Math.sin(worldTime * 0.014 + piece.x) + 1) * 0.13;
         piece.flame.scale.set(1, flicker, 1);
@@ -869,6 +977,14 @@ export function buildWorld(THREE, scene, game) {
         bestDistance=d; best={kind:"build",data:piece,distance:d,label:"Use " + piece.type.replaceAll("_"," ")};
       }
     }
+    for(const entry of interactables){
+      if(entry.used)continue;
+      const d=Math.hypot(player.x-entry.x,player.z-entry.z);
+      if(d<maxDistance&&d<bestDistance){
+        bestDistance=d;
+        best={kind:"interactable",data:entry,distance:d,label:"Inspect "+entry.title};
+      }
+    }
     return best;
   }
 
@@ -886,6 +1002,27 @@ export function buildWorld(THREE, scene, game) {
         node.mesh.visible = true;
       }
     }
+  }
+
+  function interact(entry){
+    if(!entry||entry.used)return null;
+    const found=interactables.find(item=>item.id===entry.id);
+    if(!found||found.used)return null;
+    found.used=true;
+    return {id:found.id,message:found.message};
+  }
+  function setInteracted(ids=[]){
+    const used=new Set(Array.isArray(ids)?ids:[]);
+    for(const entry of interactables)entry.used=used.has(entry.id);
+  }
+  function getInteracted(){
+    return interactables.filter(entry=>entry.used).map(entry=>entry.id);
+  }
+  function collectRainwater(piece){
+    if(!piece||piece.type!=="rain_collector")return 0;
+    const amount=Math.floor(piece.water||0);
+    piece.water=Math.max(0,(piece.water||0)-amount);
+    return amount;
   }
 
   function updateDaylight(hours) {
@@ -910,8 +1047,8 @@ export function buildWorld(THREE, scene, game) {
   function getGroundHeight(x,z) { return heightAt(x,z); }
 
   return {
-    terrain, colliders, nodes, landmarks, animals, buildPieces,
-    heightAt, getGroundHeight, nearby, collectNode, respawnNodes,
+    terrain, colliders, nodes, landmarks, animals, buildPieces, interactables,
+    heightAt, getGroundHeight, nearby, collectNode, respawnNodes, interact, setInteracted, getInteracted, collectRainwater,
     update, setWeather, updateDaylight, addBuilt, landmarkMeshes, worldObjects,
     bounds: 128, weather: () => weather, sun, hemi
   };
