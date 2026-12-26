@@ -342,6 +342,7 @@ function discoverLandmark(landmark,manual=false) {
   if (!discovered.includes(landmark.id)) {
     discovered.push(landmark.id);
     recordProgress("discover",landmark.id,1);
+    if (landmark.id === "north-marker") recordProgress("discover","north-ridge",1);
     xp += 12;
     toast("Landmark discovered: " + landmark.name);
   } else if (manual) toast(landmark.description);
