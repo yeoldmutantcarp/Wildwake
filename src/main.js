@@ -724,7 +724,37 @@ if(new URLSearchParams(window.location.search).has("qa")){
           );
           raycaster.setFromCamera(ndc,camera);
           const hits=raycaster.intersectObject(world.terrain,false);
+          const rayOrigin=raycaster.ray.origin.clone();
+          const rayDirection=raycaster.ray.direction.clone();
           const flatPoint=raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
+          const gapAt=(distance)=>{
+            const x=rayOrigin.x+rayDirection.x*distance;
+            const y=rayOrigin.y+rayDirection.y*distance;
+            const z=rayOrigin.z+rayDirection.z*distance;
+            return y-world.heightAt(x,z);
+          };
+          let analyticGround=null;
+          let previousDistance=0;
+          let previousGap=gapAt(previousDistance);
+          for(let distance=1;distance<=520;distance+=1){
+            const currentGap=gapAt(distance);
+            if(previousGap>=0&&currentGap<=0){
+              let low=previousDistance,high=distance;
+              for(let iteration=0;iteration<24;iteration++){
+                const middle=(low+high)*0.5;
+                if(gapAt(middle)>0)low=middle;else high=middle;
+              }
+              const hitDistance=(low+high)*0.5;
+              analyticGround=[
+                rayOrigin.x+rayDirection.x*hitDistance,
+                rayOrigin.y+rayDirection.y*hitDistance,
+                rayOrigin.z+rayDirection.z*hitDistance
+              ].map(value=>Number(value.toFixed(2)));
+              break;
+            }
+            previousDistance=distance;
+            previousGap=currentGap;
+          }
           const x=Math.max(0,Math.min(canvas.width-1,Math.floor((clientX-rect.left)/rect.width*canvas.width)));
           const y=Math.max(0,Math.min(canvas.height-1,Math.floor((rect.bottom-clientY)/rect.height*canvas.height)));
           const pixel=new Uint8Array(4);
@@ -732,8 +762,11 @@ if(new URLSearchParams(window.location.search).has("qa")){
           return {
             screen:[clientX,clientY],
             hit:hits[0]?hits[0].point.toArray().map(value=>Number(value.toFixed(2))):null,
+            rayOrigin:rayOrigin.toArray().map(value=>Number(value.toFixed(2))),
+            rayDirection:rayDirection.toArray().map(value=>Number(value.toFixed(3))),
             flatGround:flatPoint?flatPoint.toArray().map(value=>Number(value.toFixed(2))):null,
-            terrainHalfExtent:world.terrain.geometry.boundingBox?world.terrain.geometry.boundingBox.max.x:null,
+            analyticGround,
+            terrainHalfExtent:world.terrainSize*0.5,
             pixel:Array.from(pixel)
           };
         });
