@@ -1113,7 +1113,7 @@ export function buildWorld(THREE, scene, game) {
   function getGroundHeight(x,z) { return heightAt(x,z); }
 
   return {
-    terrain, colliders, nodes, landmarks, animals, buildPieces, interactables,
+    terrain, waterSurfaces:[lakeBed,shore,water,creekMesh], colliders, nodes, landmarks, animals, buildPieces, interactables,
     heightAt, getGroundHeight, nearby, collectNode, respawnNodes, interact, setInteracted, getInteracted, collectRainwater,
     update, setWeather, updateDaylight, addBuilt, landmarkMeshes, worldObjects,
     bounds: 128, weather: () => weather, sun, hemi
