@@ -49,9 +49,9 @@ export function buildWorld(THREE, scene, game) {
   terrain.name = "Greywake terrain";
   scene.add(terrain);
 
-  const hemi = new THREE.HemisphereLight(0xd3e1d9, 0x46513d, 1.18);
+  const hemi = new THREE.HemisphereLight(0xd3e1d9, 0x46513d, 1.48);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe7c8, 1.82);
+  const sun = new THREE.DirectionalLight(0xffe7c8, 2.05);
   sun.position.set(-62, 118, 54);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -67,7 +67,7 @@ export function buildWorld(THREE, scene, game) {
   scene.add(sun);
   sun.target.position.set(0, 0, 0);
   scene.add(sun.target);
-  const fillLight = new THREE.DirectionalLight(0xb6c8bd, 0.42);
+  const fillLight = new THREE.DirectionalLight(0xb6c8bd, 0.58);
   fillLight.position.set(72, 54, -78);
   scene.add(fillLight);
   scene.fog = new THREE.FogExp2(0x9aa99a, 0.0033);
@@ -354,6 +354,9 @@ export function buildWorld(THREE, scene, game) {
   }
   const tuftGeometry=new THREE.BufferGeometry();
   tuftGeometry.setAttribute("position",new THREE.Float32BufferAttribute(tuftPositions,3));
+  // MeshStandardMaterial.vertexColors requires an actual vertex colour attribute.
+  // InstancedMesh instanceColor is multiplied by this neutral white base colour.
+  tuftGeometry.setAttribute("color",new THREE.Float32BufferAttribute(new Float32Array(tuftPositions.length).fill(1),3));
   tuftGeometry.setIndex(tuftIndices);
   tuftGeometry.computeVertexNormals();
   const grassMaterial=new THREE.MeshStandardMaterial({
