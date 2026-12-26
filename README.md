@@ -1,6 +1,6 @@
 # Wildwake: Echoes of the Forgotten
 
-A browser-playable, third-person 3D wilderness survival story built for GitHub Pages.
+A browser-playable, cinematic 2.5D isometric wilderness survival story built for GitHub Pages.
 
 ## Play
 
@@ -23,9 +23,9 @@ After that, pushes to `main` deploy the game automatically.
 Wildwake is a free, dependency-light browser game. It uses Three.js from a pinned public CDN and stores save data locally in your browser. No paid services, account, API key, or backend are required.
 
 The game is designed around:
-- Third-person exploration with a mouse-controlled, damped camera.
-- Terrain, forests, a lake, landmarks, a detailed ranger cabin, and a day/night cycle.
-- Player movement, jumping, stamina, and collision with world geometry.
+- A fixed-angle orthographic 2.5D camera with smooth follow and wheel zoom; the view never spins.
+- Textured terrain, dense grass, layered trees, ferns, a lake, landmarks, a ranger cabin, and a day/night cycle.
+- Screen-relative isometric movement, jumping, stamina, and collision with world geometry.
 - Gathering, inventory, crafting, building, and survival needs.
 - Wildlife, weather, story chapters, side quests, discoveries, and a journal.
 - A data-driven catalogue of more than 250 items, quests, and gameplay features.
@@ -35,7 +35,7 @@ The game is designed around:
 | Input | Action |
 |---|---|
 | WASD | Move |
-| Mouse | Look around |
+| Mouse wheel | Zoom the fixed camera |
 | Shift | Sprint |
 | Space | Jump |
 | E | Interact / gather |
@@ -44,9 +44,9 @@ The game is designed around:
 | C | Crafting |
 | B | Build |
 | M | Map |
-| Esc | Release mouse / pause |
+| Esc | Pause / close menus |
 
-Click **Enter Wilderness** to begin and capture the mouse for camera control. Press Esc to release it.
+Click **Enter Wilderness** to begin. The camera stays at a steady isometric angle; use the mouse wheel to zoom without rotating the world.
 
 ## Run locally
 
