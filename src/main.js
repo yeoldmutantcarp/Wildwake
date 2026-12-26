@@ -13,7 +13,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.3;
 
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-window.innerWidth/100,window.innerWidth/100,18,-18,0.1,520);
@@ -43,7 +43,7 @@ let lastFrame = 0;
 let qaFrameCount = 0;
 let qaGameTickCount = 0;
 let elapsed = 0;
-let gameHours = 8;
+let gameHours = 9.5;
 let gameDay = 1;
 let weatherClock = 0;
 let currentWeather = "Clear";
@@ -194,7 +194,7 @@ function loadGame() {
     hunger = state.hunger ?? 100;
     thirst = state.thirst ?? 100;
     warmth = state.warmth ?? 84;
-    gameHours = state.gameHours ?? 8;
+    gameHours = state.gameHours ?? 9.5;
     gameDay = state.gameDay ?? 1;
     equipped = state.equipped || equipped;
     interacted = Array.isArray(state.interacted)?state.interacted:[];
