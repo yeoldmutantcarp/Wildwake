@@ -699,6 +699,7 @@ if(new URLSearchParams(window.location.search).has("qa")){
       get position(){return player.getPosition();},
       get cameraDirection(){return cameraRig.direction.toArray();},
       get storyProgress(){return storyProgress;},
+      get xp(){return xp;},
       get interacted(){return world.getInteracted();},
       get nearby(){
         const target=world.nearby(player.getPosition(),5.2);
