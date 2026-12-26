@@ -15,7 +15,7 @@ const mime={
 const server=http.createServer(async(req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
-    const relative=pathname==="/"?"index.html":pathname.replace(/^\/+ /,"").replace(/^\/+ /,"");
+    const relative=pathname==="/"?"index.html":pathname.slice(1);
     const file=resolve(root,"."+relative);
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end("Forbidden");return;}
     const info=await stat(file);
@@ -42,13 +42,13 @@ try{
   page.on("console",message=>{if(message.type()==="error")failures.push("console: "+message.text());});
   const response=await page.goto("http://127.0.0.1:4173/?qa=1",{waitUntil:"domcontentloaded",timeout:45000});
   assert.ok(response?.ok(),"The local game page should load successfully.");
-  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,{timeout:60000});
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,null,{timeout:60000});
   assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.isOrthographic),true,"The rendered game should use an orthographic camera.");
   await page.screenshot({path:resolve(artifacts,"wildwake-title.png"),fullPage:true});
 
   await page.locator("#play-button").click();
   await page.waitForFunction(()=>window.__WILDWAKE_QA__?.gameStarted===true);
-  await page.waitForFunction(()=>!document.querySelector("#hud").classList.contains("hidden"),{timeout:10000});
+  await page.waitForFunction(()=>!document.querySelector("#hud").classList.contains("hidden"),null,{timeout:10000});
   await page.waitForTimeout(750);
 
   const firstTarget=await page.evaluate(()=>window.__WILDWAKE_QA__.nearby);
@@ -89,7 +89,7 @@ try{
   await page.screenshot({path:resolve(artifacts,"wildwake-gameplay.png"),fullPage:true});
 
   await page.reload({waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,{timeout:60000});
+  await page.waitForFunction(()=>window.__WILDWAKE_QA__?.ready===true,null,{timeout:60000});
   await page.locator("#continue-button").click();
   await page.waitForFunction(()=>window.__WILDWAKE_QA__?.gameStarted===true);
   await page.waitForTimeout(800);
