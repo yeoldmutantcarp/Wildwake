@@ -223,17 +223,43 @@ export function buildWorld(THREE, scene, game) {
   scene.add(creekMesh);
 
   // Forest floor details use shared geometries and materials to keep the world efficient.
-  const trunkGeo = new THREE.CylinderGeometry(.28,.52,8.4,18,3);
-  const crownGeo = new THREE.IcosahedronGeometry(1.08,1);
-  const branchGeo = new THREE.CylinderGeometry(.055,.13,2.6,9,1);
-  const pineTierGeo = new THREE.ConeGeometry(2.25,4.2,12,3);
-  const rootGeo = new THREE.ConeGeometry(.34,1.8,9,1);
+  const trunkGeo = new THREE.CylinderGeometry(.24,.48,8.8,14,4);
+  const crownGeo = new THREE.IcosahedronGeometry(1,1);
+  const branchGeo = new THREE.CylinderGeometry(.045,.12,2.7,8,1);
+  const rootGeo = new THREE.ConeGeometry(.28,1.55,8,1);
+  const canopyMaterials=[shared.leafA,shared.leafB,shared.leafC];
+  const canopyMeshes=canopyMaterials.map((material,index)=>{
+    const mesh=new THREE.InstancedMesh(crownGeo,material,7200);
+    mesh.name="Greywake instanced foliage "+index;
+    mesh.castShadow=false;
+    mesh.receiveShadow=false;
+    mesh.frustumCulled=false;
+    scene.add(mesh);
+    return mesh;
+  });
+  const canopyCounts=[0,0,0];
+  const canopyTransform=new THREE.Object3D();
+
+  function addCanopyCluster(x,y,z,yaw,localX,localY,localZ,sx,sy,sz,materialIndex){
+    const cos=Math.cos(yaw),sin=Math.sin(yaw);
+    const rx=localX*cos+localZ*sin;
+    const rz=-localX*sin+localZ*cos;
+    canopyTransform.position.set(x+rx,y+localY,z+rz);
+    canopyTransform.rotation.set((random()-.5)*.35,yaw+random()*.35,(random()-.5)*.35);
+    canopyTransform.scale.set(sx,sy,sz);
+    canopyTransform.updateMatrix();
+    const mesh=canopyMeshes[materialIndex%canopyMeshes.length];
+    const instance=canopyCounts[materialIndex%canopyMeshes.length]++;
+    mesh.setMatrixAt(instance,canopyTransform.matrix);
+  }
+
   function makeTree(x,z,broad=false) {
     const group=new THREE.Group();
     const y=heightAt(x,z);
-    const scale=.82+random()*.56;
+    const scale=.86+random()*.38;
+    const yaw=random()*Math.PI*2;
     const trunk=new THREE.Mesh(trunkGeo,broad?shared.trunkLight:shared.trunk);
-    trunk.position.y=4.15;
+    trunk.position.y=4.25;
     trunk.scale.setScalar(scale);
     trunk.castShadow=true;
     trunk.receiveShadow=true;
@@ -242,82 +268,86 @@ export function buildWorld(THREE, scene, game) {
     for(let rootIndex=0;rootIndex<5;rootIndex++){
       const angle=(rootIndex/5)*Math.PI*2+random()*.3;
       const root=new THREE.Mesh(rootGeo,shared.trunk);
-      root.position.set(Math.cos(angle)*.48,.42,Math.sin(angle)*.48);
-      root.rotation.z=Math.cos(angle)*.48;
-      root.rotation.x=Math.sin(angle)*.48;
-      root.scale.set(.74*scale,.85*scale,.74*scale);
-      root.castShadow=true;
+      root.position.set(Math.cos(angle)*.48,.38,Math.sin(angle)*.48);
+      root.rotation.z=Math.cos(angle)*.45;
+      root.rotation.x=Math.sin(angle)*.45;
+      root.scale.set(.72*scale,.82*scale,.72*scale);
+      root.castShadow=false;
       group.add(root);
     }
 
     if(broad){
-      // Many smaller, irregular foliage masses create a broken natural canopy silhouette.
-      const clusterCount=29;
-      for(let leafIndex=0;leafIndex<clusterCount;leafIndex++){
-        const angle=(leafIndex/clusterCount)*Math.PI*2+random()*.28;
-        const ring=leafIndex<10?0.92:leafIndex<21?1.62:2.16;
-        const crown=new THREE.Mesh(crownGeo,[shared.leafA,shared.leafB,shared.leafC][leafIndex%3]);
-        crown.position.set(
-          Math.cos(angle)*ring*scale,
-          6.35+(leafIndex%6)*.48+random()*.72,
-          Math.sin(angle)*ring*scale
+      // Broadleaf canopies use overlapping irregular clumps rather than one smooth sphere.
+      for(let cluster=0;cluster<34;cluster++){
+        const angle=(cluster/34)*Math.PI*2+random()*.22;
+        const layer=cluster%4;
+        const ring=layer===0?.45:layer===1?1.05:layer===2?1.72:2.18;
+        const localX=Math.cos(angle)*ring*scale;
+        const localZ=Math.sin(angle)*ring*scale;
+        const localY=6.35+(cluster%7)*.42+random()*.55;
+        const radius=.72+random()*.42;
+        addCanopyCluster(
+          x,y,z,yaw,localX,localY,localZ,
+          radius*scale,(.67+random()*.28)*scale,radius*(.82+random()*.34)*scale,
+          (cluster+Math.floor(random()*3))%3
         );
-        crown.scale.set(
-          (.68+random()*.46)*scale,
-          (.58+random()*.42)*scale,
-          (.68+random()*.42)*scale
-        );
-        crown.rotation.set(random()*.42,random()*Math.PI,random()*.42);
-        crown.castShadow=false;
-        crown.receiveShadow=false;
-        group.add(crown);
       }
-      const top=new THREE.Mesh(crownGeo,shared.leafB);
-      top.position.set(0,8.55*scale,0);
-      top.scale.set(.94*scale,.86*scale,.96*scale);
-      top.castShadow=false;
-      group.add(top);
-      // Visible primary boughs break up the bare trunk-to-canopy transition.
-      for(let branchIndex=0;branchIndex<7;branchIndex++){
-        const angle=(branchIndex/7)*Math.PI*2+random()*.24;
+      addCanopyCluster(x,y,z,yaw,0,8.95*scale,0,1.08*scale,.92*scale,1.08*scale,1);
+
+      for(let branchIndex=0;branchIndex<9;branchIndex++){
+        const angle=(branchIndex/9)*Math.PI*2+random()*.2;
         const branch=new THREE.Mesh(branchGeo,shared.trunk);
-        branch.position.set(Math.cos(angle)*.72,4.8+(branchIndex%3)*.63,Math.sin(angle)*.72);
+        branch.position.set(Math.cos(angle)*.64,4.9+(branchIndex%3)*.62,Math.sin(angle)*.64);
         branch.rotation.z=Math.cos(angle)*.72;
         branch.rotation.x=Math.sin(angle)*.72;
-        branch.scale.set(.92*scale,.82*scale,.92*scale);
+        branch.scale.set(.92*scale,.88*scale,.92*scale);
         branch.castShadow=false;
         group.add(branch);
       }
     }else{
-      const tiers=[3.25,4.85,6.45,8.05,9.5,10.6];
-      tiers.forEach((tier,index)=>{
-        const cone=new THREE.Mesh(pineTierGeo,index%2?shared.leafB:shared.leafA);
-        const width=(2.35-index*.28)*scale;
-        cone.position.y=tier*scale;
-        cone.scale.set(width/2.25,(1.0+(index===0?.14:0))*scale,width/2.25);
-        cone.rotation.y=random()*Math.PI*2;
-        cone.castShadow=false;
-        cone.receiveShadow=false;
-        group.add(cone);
-      });
-      for(let branchIndex=0;branchIndex<6;branchIndex++){
-        const angle=(branchIndex/6)*Math.PI*2+random()*.2;
+      // Spruce/fir foliage is built from tiered, broken bough masses with visible gaps.
+      const tiers=[
+        {height:4.55,radius:1.58,size:1.03},
+        {height:5.75,radius:1.52,size:.98},
+        {height:6.95,radius:1.32,size:.89},
+        {height:8.12,radius:1.08,size:.78},
+        {height:9.12,radius:.78,size:.66},
+        {height:9.9,radius:.46,size:.5}
+      ];
+      for(let tierIndex=0;tierIndex<tiers.length;tierIndex++){
+        const tier=tiers[tierIndex];
+        const branchCount=tierIndex<2?8:6;
+        for(let branchIndex=0;branchIndex<branchCount;branchIndex++){
+          const angle=(branchIndex/branchCount)*Math.PI*2+(tierIndex%2)*.28+random()*.12;
+          const ring=tier.radius*scale*(.78+random()*.22);
+          const localX=Math.cos(angle)*ring;
+          const localZ=Math.sin(angle)*ring;
+          const localY=tier.height*scale+(random()-.5)*.36;
+          const size=tier.size*scale*(.82+random()*.32);
+          addCanopyCluster(
+            x,y,z,yaw,localX,localY,localZ,
+            size*.9,size*.72,size*.83,
+            (branchIndex+tierIndex)%3
+          );
+        }
+      }
+      for(let branchIndex=0;branchIndex<8;branchIndex++){
+        const angle=(branchIndex/8)*Math.PI*2+random()*.15;
         const branch=new THREE.Mesh(branchGeo,shared.trunk);
-        branch.position.set(Math.cos(angle)*.55,4.1+branchIndex%3*.9,Math.sin(angle)*.55);
-        branch.rotation.z=Math.cos(angle)*.86;
-        branch.rotation.x=Math.sin(angle)*.86;
-        branch.scale.setScalar(scale);
+        branch.position.set(Math.cos(angle)*.54,4.25+(branchIndex%4)*.72,Math.sin(angle)*.54);
+        branch.rotation.z=Math.cos(angle)*.83;
+        branch.rotation.x=Math.sin(angle)*.83;
+        branch.scale.set(.9*scale,.82*scale,.9*scale);
         branch.castShadow=false;
         group.add(branch);
       }
     }
 
     group.position.set(x,y,z);
-    // Child geometry already receives the tree scale; applying it to the group again squares it.
-    group.rotation.y=random()*Math.PI*2;
+    group.rotation.y=yaw;
     scene.add(group);
     worldObjects.push(group);
-    addCollider(x,z,(broad?1.72:1.28)*scale,"tree");
+    addCollider(x,z,(broad?1.55:1.22)*scale,"tree");
   }
   const excluded = (x, z) => {
     if (Math.hypot(x, z - 24) < 15) return true;
@@ -332,6 +362,12 @@ export function buildWorld(THREE, scene, game) {
     const z = (random() - 0.5) * 250;
     if (!excluded(x, z)) makeTree(x, z, random() > 0.65);
   }
+  for(let index=0;index<canopyMeshes.length;index++){
+    canopyMeshes[index].count=canopyCounts[index];
+    canopyMeshes[index].instanceMatrix.needsUpdate=true;
+    canopyMeshes[index].computeBoundingSphere();
+  }
+  worldObjects.push(...canopyMeshes);
 
   const rockGeo = new THREE.DodecahedronGeometry(1.25, 1);
   for (let i = 0; i < 118; i++) {
