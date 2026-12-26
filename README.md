@@ -8,6 +8,16 @@ Once GitHub Pages is enabled with **GitHub Actions** as its deployment source, t
 
 `https://yeoldmutantcarp.github.io/Wildwake/`
 
+## Enable GitHub Pages once
+
+The deployment workflow is already included. GitHub's connected app cannot turn on the repository's Pages setting by itself, so do this one-time setup:
+
+1. Open **Settings → Pages** in this repository.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Open **Actions → Deploy Wildwake to GitHub Pages** and re-run the latest workflow.
+
+After that, pushes to `main` deploy the game automatically.
+
 ## Current build
 
 Wildwake is a free, dependency-light browser game. It uses Three.js from a pinned public CDN and stores save data locally in your browser. No paid services, account, API key, or backend are required.
