@@ -719,7 +719,7 @@ if(new URLSearchParams(window.location.search).has("qa")){
         );
         const raycaster=new THREE.Raycaster();
         raycaster.setFromCamera(ndc,camera);
-        const hits=raycaster.intersectObjects(scene.children,true);
+        const hits=raycaster.intersectObjects([world.terrain,...world.waterSurfaces],false);
         return hits.slice(0,5).map(hit=>({
           name:hit.object.name||"(unnamed)",
           type:hit.object.type,
