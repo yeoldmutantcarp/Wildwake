@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { buildWorld } from "./world.js";
 import { createPlayer } from "./player.js";
+import { createIsometricCamera } from "./camera.js";
 import { ITEMS, ITEM_BY_ID, FEATURES, QUESTS, RECIPES, LANDMARKS } from "./content.js";
 
 const canvas = document.getElementById("game-canvas");
@@ -14,10 +15,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(63,window.innerWidth/window.innerHeight,0.1,420);
-camera.position.set(0,8,44);
+const camera = new THREE.OrthographicCamera(-window.innerWidth/100,window.innerWidth/100,18,-18,0.1,520);
+const cameraRig = createIsometricCamera(THREE,camera);
 const world = buildWorld(THREE,scene,null);
 const player = createPlayer(THREE,scene,world);
+cameraRig.update(1,player.getPosition(),1.0);
 
 const $ = (id) => document.getElementById(id);
 const titleScreen = $("title-screen");
@@ -213,7 +215,6 @@ if (hasSave) $("continue-button").hidden = false;
 function startGame(continueSaved=false) {
   if (gameStarted) return;
   gameStarted = true;
-  canvas.requestPointerLock?.();
   titleScreen.classList.remove("screen-visible");
   loadingScreen.classList.add("screen-visible");
   setLoading(12,"Preparing the forest…");
@@ -233,22 +234,19 @@ function pauseGame() {
   if (!gameStarted || paused) return;
   paused = true;
   pauseScreen.classList.add("screen-visible");
-  if (document.pointerLockElement === canvas) document.exitPointerLock();
+
 }
 function resumeGame() {
   paused = false;
   pauseScreen.classList.remove("screen-visible");
-  canvas.requestPointerLock?.();
+
 }
 function openPanel(type) {
   if (!gameStarted || paused) return;
   activePanel = type;
   activeTab = type === "inventory" ? "All" : type === "journal" ? "All" : type === "crafting" ? "Recipes" : type === "build" ? "Structures" : type === "map" ? "Map" : "Features";
   panelLayer.classList.remove("hidden");
-  if (document.pointerLockElement === canvas) {
-    panelReturnLock = true;
-    document.exitPointerLock();
-  } else panelReturnLock = false;
+  panelReturnLock = false;
   renderPanel();
 }
 function closePanel() {
@@ -610,14 +608,13 @@ function onKeyUp(event) {
 window.addEventListener("keydown",onKeyDown);
 window.addEventListener("keyup",onKeyUp);
 window.addEventListener("blur",()=>{for(const k of Object.keys({w:1,a:1,s:1,d:1,shift:1," ":1}))player.setInput(k,false);});
-canvas.addEventListener("click",()=>{if(gameStarted&&!paused&&!activePanel&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.();});
 canvas.addEventListener("contextmenu",(event)=>event.preventDefault());
-window.addEventListener("mousemove",(event)=>{if(document.pointerLockElement===canvas&&!paused&&!activePanel)player.look(event.movementX,event.movementY);});
-window.addEventListener("wheel",(event)=>{if(document.pointerLockElement===canvas&&!activePanel)player.zoom(event.deltaY);},{passive:true});
+window.addEventListener("wheel",(event)=>{
+  if(gameStarted&&!activePanel)cameraRig.changeZoom(event.deltaY>0?-.045:.045);
+},{passive:true});
 
 window.addEventListener("resize",()=>{
-  camera.aspect=window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
+  cameraRig.resize(window.innerWidth,window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));
   renderer.setSize(window.innerWidth,window.innerHeight);
 });
@@ -626,7 +623,7 @@ function updateGame(dt) {
   if(!gameStarted||paused||activePanel)return;
   elapsed+=dt;
   worldTimeSeconds+=dt;
-  const playerState=player.update(dt,camera,elapsed*1000);
+  const playerState=player.update(dt,camera,elapsed*1000,cameraRig);
   gameHours+=dt*0.035;
   if(gameHours>=24){gameHours-=24;gameDay++;toast("Day "+gameDay+" in Greywake.");}
   world.updateDaylight(gameHours);
