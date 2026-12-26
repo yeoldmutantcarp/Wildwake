@@ -293,7 +293,7 @@ export function buildWorld(THREE, scene, game) {
     }
 
     group.position.set(x,y,z);
-    group.scale.setScalar(scale);
+    // Child geometry already receives the tree scale; applying it to the group again squares it.
     group.rotation.y=random()*Math.PI*2;
     scene.add(group);
     worldObjects.push(group);
