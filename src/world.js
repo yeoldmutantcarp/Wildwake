@@ -1037,9 +1037,9 @@ export function buildWorld(THREE, scene, game) {
     const daylight = Math.max(0,Math.sin(angle));
     const twilight = Math.max(0,1-Math.abs(hours-6)/2)*0.22 + Math.max(0,1-Math.abs(hours-18)/2)*0.22;
     sun.position.set(Math.cos(angle)*110,18+daylight*110,Math.sin(angle)*80);
-    sun.intensity = 0.2 + daylight * (weather === "Rain" ? 0.48 : weather === "Overcast" ? 0.8 : 1.75) + twilight;
-    hemi.intensity = 0.25 + daylight * (weather === "Rain" ? 0.7 : 1.05);
-    fillLight.intensity = 0.12 + daylight * (weather === "Rain" ? 0.16 : 0.38);
+    sun.intensity = 0.3 + daylight * (weather === "Rain" ? 0.72 : weather === "Overcast" ? 1.1 : 2.0) + twilight;
+    hemi.intensity = 0.38 + daylight * (weather === "Rain" ? 0.88 : 1.42);
+    fillLight.intensity = 0.18 + daylight * (weather === "Rain" ? 0.24 : 0.5);
     const night = 1-daylight;
     const skyColor = new THREE.Color().setRGB(
       0.055 + daylight*0.55,
