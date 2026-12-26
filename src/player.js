@@ -1,229 +1,268 @@
-export function createPlayer(THREE, scene, world) {
-  const mats = {
-    jacket: new THREE.MeshStandardMaterial({ color: 0x526c58, roughness: 0.88 }),
-    jacketLight: new THREE.MeshStandardMaterial({ color: 0x718368, roughness: 0.9 }),
-    trousers: new THREE.MeshStandardMaterial({ color: 0x363e3a, roughness: 0.95 }),
-    boots: new THREE.MeshStandardMaterial({ color: 0x332f29, roughness: 0.96 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0xc69b79, roughness: 0.92 }),
-    hair: new THREE.MeshStandardMaterial({ color: 0x392f2a, roughness: 0.95 }),
-    pack: new THREE.MeshStandardMaterial({ color: 0x8b6846, roughness: 0.95 }),
-    strap: new THREE.MeshStandardMaterial({ color: 0x2d3731, roughness: 0.85 }),
-    trim: new THREE.MeshStandardMaterial({ color: 0xb79c69, roughness: 0.65, metalness: 0.2 })
+export function createPlayer(THREE,scene,world) {
+  const materials={
+    jacket:new THREE.MeshStandardMaterial({color:0x596f5d,roughness:.92}),
+    jacketShade:new THREE.MeshStandardMaterial({color:0x384b40,roughness:.96}),
+    jacketSeam:new THREE.MeshStandardMaterial({color:0x9eaa86,roughness:.85}),
+    trousers:new THREE.MeshStandardMaterial({color:0x404943,roughness:.95}),
+    trousersDark:new THREE.MeshStandardMaterial({color:0x2d3732,roughness:.96}),
+    boots:new THREE.MeshStandardMaterial({color:0x44382b,roughness:.92}),
+    bootSole:new THREE.MeshStandardMaterial({color:0x1e2420,roughness:1}),
+    skin:new THREE.MeshStandardMaterial({color:0xc79a78,roughness:.92}),
+    hair:new THREE.MeshStandardMaterial({color:0x382e28,roughness:.96}),
+    pack:new THREE.MeshStandardMaterial({color:0x856747,roughness:.96}),
+    packDark:new THREE.MeshStandardMaterial({color:0x594733,roughness:.95}),
+    brass:new THREE.MeshStandardMaterial({color:0xb8a06a,metalness:.48,roughness:.45}),
+    canvas:new THREE.MeshStandardMaterial({color:0xb5b092,roughness:1})
   };
-  const root = new THREE.Group();
-  const torsoPivot = new THREE.Group();
-  root.add(torsoPivot);
-  const capsule = (radius, length, material, x, y, z, parent = torsoPivot) => {
-    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 5, 9), material);
+  const root=new THREE.Group();
+  const body=new THREE.Group();
+  root.add(body);
+
+  const addCapsule=(parent,radius,length,material,x,y,z,segments=8)=>{
+    const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,4,segments),material);
     mesh.position.set(x,y,z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
     parent.add(mesh);
     return mesh;
   };
-  const box = (w,h,d,material,x,y,z,parent=torsoPivot) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  const addBox=(parent,width,height,depth,material,x,y,z)=>{
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),material);
     mesh.position.set(x,y,z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
     parent.add(mesh);
     return mesh;
   };
-  const sphere = (r,material,x,y,z,parent=torsoPivot) => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);
+  const addSphere=(parent,radius,material,x,y,z)=>{
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,18,14),material);
     mesh.position.set(x,y,z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
+    parent.add(mesh);
+    return mesh;
+  };
+  const addCylinder=(parent,radiusTop,radiusBottom,height,material,x,y,z,radial=10)=>{
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,height,radial),material);
+    mesh.position.set(x,y,z);
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
     parent.add(mesh);
     return mesh;
   };
 
-  // A readable expedition silhouette: layered jacket, pack, hood, sleeves and trail boots.
-  capsule(0.36,0.72,mats.jacket,0,1.48,0);
-  box(0.73,0.22,0.38,mats.strap,0,1.2,0);
-  sphere(0.25,mats.skin,0,2.32,0);
-  sphere(0.27,mats.hair,0,2.48,0.035);
-  box(0.58,0.16,0.42,mats.hair,0,2.57,0.015);
-  box(0.48,0.43,0.27,mats.pack,0,1.64,0.39);
-  box(0.12,0.8,0.1,mats.strap,-0.22,1.55,-0.1);
-  box(0.12,0.8,0.1,mats.strap,0.22,1.55,-0.1);
-  box(0.09,0.36,0.06,mats.trim,0.17,1.7,-0.18);
-  const armL = new THREE.Group();
-  armL.position.set(-0.42,1.94,0);
-  torsoPivot.add(armL);
-  capsule(0.14,0.52,mats.jacket,0,-0.3,0,armL);
-  sphere(0.15,mats.skin,0,-0.65,0,armL);
-  const armR = new THREE.Group();
-  armR.position.set(0.42,1.94,0);
-  torsoPivot.add(armR);
-  capsule(0.14,0.52,mats.jacket,0,-0.3,0,armR);
-  sphere(0.15,mats.skin,0,-0.65,0,armR);
-  const legL = new THREE.Group();
-  legL.position.set(-0.19,0.98,0);
-  root.add(legL);
-  capsule(0.17,0.58,mats.trousers,0,-0.26,0,legL);
-  box(0.34,0.18,0.54,mats.boots,0,-0.66,-0.09,legL);
-  const legR = new THREE.Group();
-  legR.position.set(0.19,0.98,0);
-  root.add(legR);
-  capsule(0.17,0.58,mats.trousers,0,-0.26,0,legR);
-  box(0.34,0.18,0.54,mats.boots,0,-0.66,-0.09,legR);
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.28,0.09,8,16),mats.trim);
-  scarf.rotation.x = Math.PI/2;
-  scarf.position.y = 2.04;
-  torsoPivot.add(scarf);
+  // The expedition figure is deliberately readable from the elevated fixed camera.
+  addCapsule(body,.34,.72,materials.jacket,0,1.46,0,12);
+  addBox(body,.67,.12,.48,materials.jacketShade,0,1.78,0);
+  addBox(body,.54,.09,.43,materials.jacketSeam,0,1.82,-.01);
+  addSphere(body,.245,materials.skin,0,2.27,-.02);
+  addSphere(body,.26,materials.hair,0,2.44,-.035);
+  addBox(body,.48,.12,.34,materials.hair,0,2.49,-.02);
+  addBox(body,.47,.52,.32,materials.pack,0,1.56,.37);
+  addBox(body,.5,.12,.34,materials.packDark,0,1.82,.39);
+  addBox(body,.44,.13,.36,materials.packDark,0,1.31,.4);
+  addBox(body,.1,.56,.1,materials.packDark,-.16,1.58,.57);
+  addBox(body,.1,.56,.1,materials.packDark,.16,1.58,.57);
+  addBox(body,.12,.22,.07,materials.brass,0,1.63,.58);
+  addBox(body,.08,.06,.08,materials.brass,0,1.35,.59);
 
+  const armLeft=new THREE.Group();
+  armLeft.position.set(-.4,1.88,0);
+  body.add(armLeft);
+  addCapsule(armLeft,.13,.49,materials.jacket,0,-.29,0,8);
+  addCapsule(armLeft,.105,.12,materials.skin,0,-.61,0,8);
+  addBox(armLeft,.25,.06,.23,materials.jacketShade,0,-.03,0);
+
+  const armRight=new THREE.Group();
+  armRight.position.set(.4,1.88,0);
+  body.add(armRight);
+  addCapsule(armRight,.13,.49,materials.jacket,0,-.29,0,8);
+  addCapsule(armRight,.105,.12,materials.skin,0,-.61,0,8);
+  addBox(armRight,.25,.06,.23,materials.jacketShade,0,-.03,0);
+
+  const legLeft=new THREE.Group();
+  legLeft.position.set(-.18,.96,0);
+  root.add(legLeft);
+  addCapsule(legLeft,.16,.56,materials.trousers,0,-.28,0,9);
+  addBox(legLeft,.32,.11,.48,materials.trousersDark,0,-.56,.025);
+  addBox(legLeft,.34,.18,.52,materials.boots,0,-.67,-.05);
+  addBox(legLeft,.35,.045,.53,materials.bootSole,0,-.77,-.05);
+
+  const legRight=new THREE.Group();
+  legRight.position.set(.18,.96,0);
+  root.add(legRight);
+  addCapsule(legRight,.16,.56,materials.trousers,0,-.28,0,9);
+  addBox(legRight,.32,.11,.48,materials.trousersDark,0,-.56,.025);
+  addBox(legRight,.34,.18,.52,materials.boots,0,-.67,-.05);
+  addBox(legRight,.35,.045,.53,materials.bootSole,0,-.77,-.05);
+
+  const hood=new THREE.Mesh(new THREE.TorusGeometry(.265,.075,8,22),materials.jacketShade);
+  hood.rotation.x=Math.PI/2;
+  hood.position.set(0,2.23,.035);
+  body.add(hood);
+  const scarf=new THREE.Mesh(new THREE.TorusGeometry(.29,.055,8,24),materials.jacketSeam);
+  scarf.rotation.x=Math.PI/2;
+  scarf.position.y=2.02;
+  body.add(scarf);
+
+  const shoulderPatches=[
+    addBox(body,.12,.19,.025,materials.canvas,-.28,1.63,-.31),
+    addBox(body,.12,.19,.025,materials.canvas,.28,1.63,-.31)
+  ];
+  shoulderPatches.forEach((patch)=>patch.rotation.z=-.12);
+
+  root.traverse((object)=>{
+    if(object.isMesh){
+      object.castShadow=true;
+      object.receiveShadow=true;
+    }
+  });
   root.position.set(0,world.getGroundHeight(0,32),32);
-  root.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
   scene.add(root);
 
-  const keys = {};
-  let yaw = 0;
-  let pitch = 0.22;
-  let cameraDistance = 8.6;
-  let verticalVelocity = 0;
-  let grounded = true;
-  let stamina = 100;
-  let animationTime = 0;
-  let isMoving = false;
-  let sprinting = false;
-  let useAnimation = 0;
-  let lastMove = new THREE.Vector3(0,0,-1);
-  const position = { x:0, z:32 };
-  const cameraTarget = new THREE.Vector3();
-  const desiredCamera = new THREE.Vector3();
-  const cameraRay = new THREE.Raycaster();
+  const keys=Object.create(null);
+  const diagonal=1/Math.sqrt(2);
+  const isoForward=new THREE.Vector2(-diagonal,-diagonal);
+  const isoRight=new THREE.Vector2(diagonal,-diagonal);
+  const velocity=new THREE.Vector2();
+  const position={x:0,z:32};
+  let stamina=100;
+  let verticalVelocity=0;
+  let grounded=true;
+  let animationClock=0;
+  let toolMotion=0;
+  let moving=false;
+  let sprinting=false;
+  let heading=0;
+  let lastGroundHeight=root.position.y;
 
-  const setInput = (code, down) => { keys[code.toLowerCase()] = down; };
-  const keyDown = (...codes) => codes.some((code) => !!keys[code]);
-  function look(deltaX, deltaY) {
-    yaw -= deltaX * 0.0022;
-    pitch = Math.max(-0.12,Math.min(0.58,pitch - deltaY * 0.0018));
-  }
-  function zoom(delta) {
-    cameraDistance = Math.max(5.6,Math.min(12.5,cameraDistance + delta * 0.006));
-  }
-  function canOccupy(x,z) {
-    const bounds = world.bounds - 3;
-    if (Math.abs(x) > bounds || Math.abs(z) > bounds) return false;
-    for (const c of world.colliders) {
-      const dx = x - c.x, dz = z - c.z;
-      const min = c.radius + 0.56;
-      if (dx*dx + dz*dz < min*min) return false;
+  const setInput=(code,down)=>{keys[code.toLowerCase()]=down;};
+  const pressed=(...codes)=>codes.some((code)=>!!keys[code]);
+  const setPosition=(x,z)=>{
+    position.x=x;
+    position.z=z;
+    root.position.set(x,world.getGroundHeight(x,z),z);
+    verticalVelocity=0;
+    grounded=true;
+  };
+  const withinBounds=(x,z)=>Math.abs(x)<world.bounds-3&&Math.abs(z)<world.bounds-3;
+  const canOccupy=(x,z)=>{
+    if(!withinBounds(x,z))return false;
+    for(const obstacle of world.colliders){
+      const dx=x-obstacle.x;
+      const dz=z-obstacle.z;
+      const clearance=obstacle.radius+.58;
+      if(dx*dx+dz*dz<clearance*clearance)return false;
     }
     return true;
-  }
-  function resolvePosition(nextX,nextZ) {
-    let x = nextX, z = nextZ;
-    const bounds = world.bounds - 2.5;
-    x = Math.max(-bounds,Math.min(bounds,x));
-    z = Math.max(-bounds,Math.min(bounds,z));
-    for (let pass = 0; pass < 3; pass++) {
-      for (const c of world.colliders) {
-        const dx = x-c.x, dz=z-c.z;
-        const dist = Math.hypot(dx,dz);
-        const min = c.radius + 0.56;
-        if (dist < min) {
-          const nx = dist > 0.001 ? dx/dist : 1;
-          const nz = dist > 0.001 ? dz/dist : 0;
-          const push = min - dist + 0.012;
-          x += nx * push;
-          z += nz * push;
-        }
+  };
+  const resolveCollisions=(nextX,nextZ)=>{
+    const limit=world.bounds-3;
+    let x=Math.max(-limit,Math.min(limit,nextX));
+    let z=Math.max(-limit,Math.min(limit,nextZ));
+    for(let pass=0;pass<4;pass++){
+      for(const obstacle of world.colliders){
+        const dx=x-obstacle.x;
+        const dz=z-obstacle.z;
+        const distance=Math.hypot(dx,dz);
+        const minimum=obstacle.radius+.58;
+        if(distance>=minimum)continue;
+        const normalX=distance>.001?dx/distance:1;
+        const normalZ=distance>.001?dz/distance:0;
+        const push=minimum-distance+.015;
+        x+=normalX*push;
+        z+=normalZ*push;
       }
     }
-    return {x:Math.max(-bounds,Math.min(bounds,x)),z:Math.max(-bounds,Math.min(bounds,z))};
+    return {x:Math.max(-limit,Math.min(limit,x)),z:Math.max(-limit,Math.min(limit,z))};
+  };
+
+  function animateBody(dt,worldTime){
+    animationClock+=dt;
+    const pace=sprinting?11.7:8.3;
+    const amount=moving?Math.sin(animationClock*pace):0;
+    const stride=moving?Math.abs(amount):0;
+    legLeft.rotation.x=amount*(sprinting?.66:.43);
+    legRight.rotation.x=-amount*(sprinting?.66:.43);
+    armLeft.rotation.x=-amount*(sprinting?.5:.32);
+    armRight.rotation.x=amount*(sprinting?.5:.32)-toolMotion;
+    body.position.y=moving?stride*.055:Math.sin(worldTime*.001)*.012;
+    body.rotation.z=moving?velocity.x*-.022:0;
+    if(toolMotion>0)toolMotion=Math.max(0,toolMotion-dt*3.8);
   }
-  function update(dt,camera,worldTime) {
-    dt = Math.min(dt,0.05);
-    animationTime += dt;
-    const forwardInput = (keyDown("w","arrowup") ? 1 : 0) - (keyDown("s","arrowdown") ? 1 : 0);
-    const sideInput = (keyDown("d","arrowright") ? 1 : 0) - (keyDown("a","arrowleft") ? 1 : 0);
-    const inputLength = Math.hypot(forwardInput,sideInput);
-    const moving = inputLength > 0.05;
-    sprinting = moving && (keyDown("shift","shiftleft","shiftright")) && stamina > 1;
-    const speed = sprinting ? 8.8 : 5.2;
-    let moveX = 0, moveZ = 0;
-    if (moving) {
-      const f = forwardInput / inputLength;
-      const s = sideInput / inputLength;
-      const forwardX = -Math.sin(yaw), forwardZ = -Math.cos(yaw);
-      const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
-      moveX = (forwardX*f + rightX*s) * speed * dt;
-      moveZ = (forwardZ*f + rightZ*s) * speed * dt;
-      const len = Math.hypot(moveX,moveZ) || 1;
-      lastMove.set(moveX/len,0,moveZ/len);
-      const next = resolvePosition(position.x+moveX,position.z+moveZ);
-      position.x = next.x; position.z = next.z;
-    }
-    if (sprinting) stamina = Math.max(0,stamina - 24*dt);
-    else stamina = Math.min(100,stamina + (moving ? 8 : 15)*dt);
 
-    if (keyDown(" ") && grounded) {
-      verticalVelocity = 7.6;
-      grounded = false;
-      keys[" "] = false;
-    }
-    const groundY = world.getGroundHeight(position.x,position.z);
-    verticalVelocity -= 19.5 * dt;
-    root.position.y += verticalVelocity * dt;
-    if (root.position.y <= groundY) {
-      root.position.y = groundY;
-      verticalVelocity = 0;
-      grounded = true;
-    }
-    root.position.x = position.x;
-    root.position.z = position.z;
+  function update(delta,camera,worldTime,cameraRig){
+    const dt=Math.min(delta,.05);
+    const forwardInput=(pressed("w","arrowup")?1:0)-(pressed("s","arrowdown")?1:0);
+    const sideInput=(pressed("d","arrowright")?1:0)-(pressed("a","arrowleft")?1:0);
+    const inputMagnitude=Math.hypot(forwardInput,sideInput);
+    moving=inputMagnitude>.04;
+    sprinting=moving&&pressed("shift","shiftleft","shiftright")&&stamina>1;
 
-    isMoving = moving;
-    const gait = moving ? (sprinting ? 11.5 : 8.3) : 1.8;
-    const swing = moving ? Math.sin(animationTime*gait) * (sprinting ? 0.72 : 0.48) : 0;
-    legL.rotation.x = swing;
-    legR.rotation.x = -swing;
-    armL.rotation.x = -swing * 0.7;
-    armR.rotation.x = swing * 0.7 - useAnimation;
-    torsoPivot.position.y = moving ? Math.abs(Math.sin(animationTime*gait*2))*0.055 : Math.sin(worldTime*0.001)*0.018;
-    torsoPivot.rotation.z = moving ? sideInput * -0.035 : 0;
-    if (useAnimation > 0) useAnimation = Math.max(0,useAnimation-dt*4.5);
-    if (moving) root.rotation.y = -Math.atan2(lastMove.x,-lastMove.z);
+    velocity.set(0,0);
+    if(moving){
+      const forward=forwardInput/inputMagnitude;
+      const side=sideInput/inputMagnitude;
+      velocity.x=isoForward.x*forward+isoRight.x*side;
+      velocity.y=isoForward.y*forward+isoRight.y*side;
+      const speed=sprinting?8.5:5.05;
+      const displacementX=velocity.x*speed*dt;
+      const displacementZ=velocity.y*speed*dt;
+      const resolved=resolveCollisions(position.x+displacementX,position.z+displacementZ);
+      position.x=resolved.x;
+      position.z=resolved.z;
+      heading=Math.atan2(velocity.x,-velocity.y);
+      root.rotation.y=heading;
+    }
 
-    // Camera follows a single yaw/pitch orbit; there is no roll or accumulated camera rotation.
-    cameraTarget.set(position.x,root.position.y+1.65,position.z);
-    const horizontal = cameraDistance * Math.cos(pitch);
-    desiredCamera.set(
-      position.x + Math.sin(yaw)*horizontal,
-      root.position.y + 2.2 + Math.sin(pitch)*cameraDistance,
-      position.z + Math.cos(yaw)*horizontal
-    );
-    const direction = desiredCamera.clone().sub(cameraTarget);
-    const rayLength = direction.length();
-    direction.normalize();
-    cameraRay.set(cameraTarget,direction);
-    cameraRay.far = rayLength;
-    const hit = cameraRay.intersectObject(world.terrain,false)[0];
-    if (hit && hit.distance < rayLength) desiredCamera.copy(hit.point).addScaledVector(hit.face.normal,0.8);
-    camera.position.lerp(desiredCamera,1-Math.exp(-dt*8.5));
-    camera.lookAt(cameraTarget);
-    camera.rotation.z = 0;
+    if(sprinting)stamina=Math.max(0,stamina-dt*23);
+    else stamina=Math.min(100,stamina+dt*(moving?9.5:16));
+
+    if(pressed(" ")&&grounded){
+      verticalVelocity=7.25;
+      grounded=false;
+      keys[" "]=false;
+    }
+
+    const terrainHeight=world.getGroundHeight(position.x,position.z);
+    verticalVelocity-=18.5*dt;
+    root.position.y+=verticalVelocity*dt;
+    if(root.position.y<=terrainHeight){
+      root.position.y=terrainHeight;
+      verticalVelocity=0;
+      grounded=true;
+    }
+    root.position.x=position.x;
+    root.position.z=position.z;
+    const slope=Math.max(-.28,Math.min(.28,(terrainHeight-lastGroundHeight)/Math.max(dt,.001)));
+    root.rotation.z=moving?-slope*.08:0;
+    lastGroundHeight=terrainHeight;
+
+    animateBody(dt,worldTime);
+    if(cameraRig)cameraRig.update(dt,{x:position.x,y:root.position.y,z:position.z},1.0);
 
     return {
-      x:position.x,z:position.z,y:root.position.y, moving, sprinting, grounded,
-      stamina, speed, forward: lastMove, use: () => { useAnimation = 1.15; }
+      x:position.x,z:position.z,y:root.position.y,
+      moving,sprinting,grounded,stamina,
+      velocity:velocity.clone(),
+      speed:sprinting?8.5:5.05,
+      warmthFactor:1,
+      forward:velocity.clone(),
+      use:()=>{toolMotion=1.05;}
     };
   }
 
-  function setStamina(value) { stamina = Math.max(0,Math.min(100,value)); }
-  function getPosition() { return {x:position.x,z:position.z,y:root.position.y}; }
-  function setPosition(x,z) { position.x=x; position.z=z; root.position.set(x,world.getGroundHeight(x,z),z); verticalVelocity=0; grounded=true; }
-  function reset() {
-    position.x=0;position.z=32;root.position.set(0,world.getGroundHeight(0,32),32);
-    verticalVelocity=0;stamina=100;grounded=true;
+  function reset(){
+    setPosition(0,world.getGroundHeight(0,32)?32:32);
+    stamina=100;
+    grounded=true;
   }
+  const getPosition=()=>({x:position.x,z:position.z,y:root.position.y});
   return {
-    root, update, setInput, look, zoom, setStamina, getPosition, setPosition,
+    root,update,setInput,setPosition,getPosition,canOccupy,reset,
     get stamina(){return stamina;},
-    get yaw(){return yaw;},
-    canOccupy, reset,
-    use(){useAnimation=1.15;}
+    get yaw(){return heading;},
+    setStamina(value){stamina=Math.max(0,Math.min(100,value));},
+    use(){toolMotion=1.05;}
   };
 }
