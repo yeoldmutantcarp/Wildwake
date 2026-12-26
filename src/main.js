@@ -719,7 +719,7 @@ if(new URLSearchParams(window.location.search).has("qa")){
         );
         const raycaster=new THREE.Raycaster();
         raycaster.setFromCamera(ndc,camera);
-        const targets=scene.children.filter(object=>!object.isInstancedMesh);
+        const targets=scene.children.filter(object=>!object.isInstancedMesh&&!world.worldObjects.includes(object));
         const hits=raycaster.intersectObjects(targets,true);
         return hits.slice(0,8).map(hit=>{
           const worldPosition=new THREE.Vector3();
