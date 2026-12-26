@@ -1,0 +1,62 @@
+# Wildwake: Echoes of the Forgotten
+
+A browser-playable, third-person 3D wilderness survival story built for GitHub Pages.
+
+## Play
+
+Once GitHub Pages is enabled with **GitHub Actions** as its deployment source, the game will be available at:
+
+`https://yeoldmutantcarp.github.io/Wildwake/`
+
+## Current build
+
+Wildwake is a free, dependency-light browser game. It uses Three.js from a pinned public CDN and stores save data locally in your browser. No paid services, account, API key, or backend are required.
+
+The game is designed around:
+- Third-person exploration with a mouse-controlled, damped camera.
+- Terrain, forests, a lake, landmarks, a detailed ranger cabin, and a day/night cycle.
+- Player movement, jumping, stamina, and collision with world geometry.
+- Gathering, inventory, crafting, building, and survival needs.
+- Wildlife, weather, story chapters, side quests, discoveries, and a journal.
+- A data-driven catalogue of more than 250 items, quests, and gameplay features.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD | Move |
+| Mouse | Look around |
+| Shift | Sprint |
+| Space | Jump |
+| E | Interact / gather |
+| I | Inventory |
+| J | Journal and quests |
+| C | Crafting |
+| B | Build |
+| M | Map |
+| Esc | Release mouse / pause |
+
+Click **Enter Wilderness** to begin and capture the mouse for camera control. Press Esc to release it.
+
+## Run locally
+
+Open the repository with a local static web server (ES modules do not reliably run from a `file://` URL). For example, with Python installed:
+
+```powershell
+py -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
+
+## Project notes
+
+- No build step is required.
+- The game is static and compatible with GitHub Pages.
+- Save data is stored in browser localStorage on the device where you play.
+- Three.js is loaded from jsDelivr at a pinned version.
+
+## Story premise
+
+A storm destroys the small research aircraft carrying you over the remote Greywake wilderness. You awaken beside the wreckage with a damaged radio and a cryptic message from a missing ranger. Explore the valley, rebuild a way to communicate, uncover what happened to the abandoned outposts, and decide what the wilderness should become.
+
+---
