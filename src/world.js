@@ -644,6 +644,7 @@ export function buildWorld(THREE, scene, game) {
   function addBuilt(type, x, z) {
     const group = new THREE.Group();
     const y = heightAt(x,z);
+    let fireParts = null;
     if (type === "campfire") {
       for (let i = 0; i < 4; i++) {
         const log = addCylinder(group,0.17,0.2,2.2,shared.trunk,0,0.22,0,8,Math.PI/2,0);
@@ -654,6 +655,7 @@ export function buildWorld(THREE, scene, game) {
       flame.position.y = 0.95; group.add(flame);
       const light = new THREE.PointLight(0xffa35c,1.4,13,2);
       light.position.y = 1.1; group.add(light);
+      fireParts = { flame, light };
     } else if (type === "lean_to") {
       for (let i = -1; i <= 1; i += 2) {
         const pole = addCylinder(group,0.09,0.12,3.5,shared.wood,i*2.1,1.65,0,8,0,0.45);
@@ -674,7 +676,7 @@ export function buildWorld(THREE, scene, game) {
     }
     group.position.set(x,y,z);
     scene.add(group);
-    buildPieces.push({ type, x, z, mesh:group });
+    buildPieces.push({ type, x, z, mesh:group, ...(fireParts || {}) });
     addCollider(x,z,type === "campfire" ? 1.5 : 2.2,type);
     return group;
   }
@@ -700,6 +702,13 @@ export function buildWorld(THREE, scene, game) {
   function update(dt, worldTime, playerPosition) {
     water.position.y = 1.08 + Math.sin(worldTime * 0.0014) * 0.035;
     water.material.opacity = 0.76 + Math.sin(worldTime * 0.001) * 0.035;
+    for (const piece of buildPieces) {
+      if (piece.flame && piece.light) {
+        const flicker = 0.88 + (Math.sin(worldTime * 0.014 + piece.x) + 1) * 0.13;
+        piece.flame.scale.set(1, flicker, 1);
+        piece.light.intensity = 1.15 + (Math.sin(worldTime * 0.018 + piece.z) + 1) * 0.32;
+      }
+    }
     for (let i = 0; i < smoke.length; i++) {
       const puff = smoke[i];
       puff.position.y = cabinY + 7 + i * 1.45 + Math.sin(worldTime * 0.0008 + i) * 0.35;
