@@ -531,6 +531,32 @@ export function buildWorld(THREE, scene, game) {
   addNode("cave_crystal", -71, 50, 2, "Quartz cluster");
   addNode("old_coin", 50, 72, 1, "Orchard keepsake");
   addNode("log", -92, -32, 2, "Windfall timber");
+  // Extra supply caches support the wider crafting catalogue and story restoration tasks.
+  addNode("bark", 12, 18, 2, "Loose pine bark");
+  addNode("bark", -35, 42, 2, "Dry bark bundle");
+  addNode("stick", 20, 42, 2, "Straight branches");
+  addNode("rope", 30, 12, 1, "Ranger rope coil");
+  addNode("canvas", 4, 27, 1, "Aircraft canvas");
+  addNode("cloth", -4, 29, 2, "Torn survival cloth");
+  addNode("thread", 28, 15, 2, "Ranger sewing thread");
+  addNode("leather", 48, 74, 1, "Old leather satchel");
+  addNode("hide", -51, 24, 1, "Naturally shed hide");
+  addNode("feather", -44, 15, 2, "Deer glade feathers");
+  addNode("scrap_metal", 7, 29, 2, "Aircraft metal scraps");
+  addNode("scrap_metal", 71, -73, 2, "Relay tower scrap");
+  addNode("wire", 4, 30, 2, "Damaged radio wiring");
+  addNode("glass", 29, 5, 1, "Ranger cabin glass");
+  addNode("nuts", 57, 75, 3, "Orchard hazelnuts");
+  addNode("mint", 4, 62, 2, "Creekside wild mint");
+  addNode("apple", 53, 72, 2, "Wild orchard apples");
+  addNode("pear", 59, 69, 2, "Wild orchard pears");
+  addNode("wild_garlic", -58, -15, 2, "Forest garlic patch");
+  addNode("honey", -88, -29, 1, "Hollow-tree honey");
+  addNode("dried_fish", 46, -20, 1, "Old bridge supply tin");
+  addNode("fish", 12, 61, 2, "Creek trout pool");
+  addNode("map_fragment", 27, 14, 1, "Survey map scrap");
+  addNode("research_note", -75, 51, 1, "Cave research note");
+  addNode("battery", 72, -75, 1, "Relay backup battery");
 
   // Ambient wildlife: deer and rabbits wander within their home clearings.
   const animals = [];
