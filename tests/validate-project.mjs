@@ -84,9 +84,13 @@ assert.ok(player.includes("resolveCollisions"),"Player movement must retain obst
 assert.ok(camera.includes("camera.lookAt"),"Camera must keep a stable focus target.");
 assert.ok(world.includes("createWorldMaterials")&&world.includes("InstancedMesh"),"World should use material library and instanced ground cover.");
 assert.ok(world.includes("Greywake creek ribbon"),"Creek should be a terrain-following ribbon, not a floating tube.");
+assert.ok(world.includes('tuftGeometry.setAttribute("color"'),"Instanced grass vertex colours must have a matching geometry attribute.");
+assert.ok(world.includes("new THREE.HemisphereLight(0xd3e1d9, 0x46513d, 1.48)"),"Forest fill lighting should avoid near-black ground detail.");
 assert.ok(world.includes("addInteractable")&&world.includes("relay-console"),"Story props must exist as world interactions.");
 assert.ok(world.includes("collectRainwater")&&world.includes('piece.type==="rain_collector"'),"Rain collectors must accumulate and release water.");
 assert.ok(main.includes('target.kind==="interactable"')&&main.includes("world.getInteracted()"),"Story interactions must affect quest state and saves.");
+assert.ok(world.includes("const firstVisit=!found.used"),"Story props must allow safe reinspection.");
+assert.ok(main.includes("if(result.firstVisit)xp+=24"),"Story reinspection must not repeat first-visit rewards.");
 assert.ok(main.includes("version:2")&&main.includes("piece.water"),"Save schema must retain story interactions and collector contents.");
 assert.ok(main.includes("dt/60"),"Minute-based quests must progress in minutes, not seconds.");
 assert.ok(materials.includes("bumpMap")&&materials.includes("normalMap"),"Material library must include bump and water normal maps.");
