@@ -685,7 +685,29 @@ function updateGame(dt) {
 }
 
 function animate(now) {
-  requestAnimationFrame(animate);
+  if(new URLSearchParams(window.location.search).has("qa")){
+  Object.defineProperty(window,"__WILDWAKE_QA__",{
+    configurable:false,
+    enumerable:false,
+    value:Object.freeze({
+      get ready(){return camera.isOrthographicCamera&&world.interactables.length===3;},
+      get gameStarted(){return gameStarted;},
+      get isOrthographic(){return camera.isOrthographicCamera;},
+      get position(){return player.getPosition();},
+      get cameraDirection(){return cameraRig.direction.toArray();},
+      get storyProgress(){return storyProgress;},
+      get interacted(){return world.getInteracted();},
+      get nearby(){
+        const target=world.nearby(player.getPosition(),5.2);
+        return target?{kind:target.kind,id:target.data.id||target.data.type||target.data.id,label:target.label}:null;
+      },
+      moveTo(x,z){player.setPosition(x,z);cameraRig.update(0.05,player.getPosition(),1.0);},
+      save(){saveGame(false);},
+      get saveState(){try{return JSON.parse(localStorage.getItem("wildwake-save")||"null");}catch{return null;}}
+    })
+  });
+}
+requestAnimationFrame(animate);
   const dt=lastFrame?Math.min((now-lastFrame)/1000,0.05):0;
   lastFrame=now;
   if(gameStarted&&!paused&&!activePanel)updateGame(dt);
