@@ -18,8 +18,8 @@ export function buildWorld(THREE, scene, game) {
   };
   const pbr = createWorldMaterials(THREE);
   const groundMat = pbr.ground;
-  const terrainSize = 280;
-  const segments = 210;
+  const terrainSize = 420;
+  const segments = 280;
   const positions = [];
   const uvs = [];
   const indices = [];
@@ -224,7 +224,7 @@ export function buildWorld(THREE, scene, game) {
 
   // Forest floor details use shared geometries and materials to keep the world efficient.
   const trunkGeo = new THREE.CylinderGeometry(.24,.48,8.8,14,4);
-  const crownGeo = new THREE.IcosahedronGeometry(1,1);
+  const crownGeo = new THREE.IcosahedronGeometry(0.9,1);
   const branchGeo = new THREE.CylinderGeometry(.045,.12,2.7,8,1);
   const rootGeo = new THREE.ConeGeometry(.28,1.55,8,1);
   const canopyMaterials=[shared.leafA,shared.leafB,shared.leafC];
@@ -278,21 +278,21 @@ export function buildWorld(THREE, scene, game) {
 
     if(broad){
       // Broadleaf canopies use overlapping irregular clumps rather than one smooth sphere.
-      for(let cluster=0;cluster<34;cluster++){
-        const angle=(cluster/34)*Math.PI*2+random()*.22;
-        const layer=cluster%4;
-        const ring=layer===0?.45:layer===1?1.05:layer===2?1.72:2.18;
+      for(let cluster=0;cluster<46;cluster++){
+        const angle=(cluster/46)*Math.PI*2+random()*.28;
+        const layer=cluster%5;
+        const ring=layer===0?.38:layer===1?.88:layer===2?1.38:layer===3?1.86:2.25;
         const localX=Math.cos(angle)*ring*scale;
         const localZ=Math.sin(angle)*ring*scale;
-        const localY=6.35+(cluster%7)*.42+random()*.55;
-        const radius=.72+random()*.42;
+        const localY=6.15+random()*2.45;
+        const radius=.48+random()*.34;
         addCanopyCluster(
           x,y,z,yaw,localX,localY,localZ,
           radius*scale,(.67+random()*.28)*scale,radius*(.82+random()*.34)*scale,
           (cluster+Math.floor(random()*3))%3
         );
       }
-      addCanopyCluster(x,y,z,yaw,0,8.95*scale,0,1.08*scale,.92*scale,1.08*scale,1);
+      addCanopyCluster(x,y,z,yaw,0,8.62*scale,0,.88*scale,.79*scale,.9*scale,1);
 
       for(let branchIndex=0;branchIndex<9;branchIndex++){
         const angle=(branchIndex/9)*Math.PI*2+random()*.2;
@@ -323,7 +323,7 @@ export function buildWorld(THREE, scene, game) {
           const localX=Math.cos(angle)*ring;
           const localZ=Math.sin(angle)*ring;
           const localY=tier.height*scale+(random()-.5)*.36;
-          const size=tier.size*scale*(.82+random()*.32);
+          const size=tier.size*scale*(.64+random()*.26);
           addCanopyCluster(
             x,y,z,yaw,localX,localY,localZ,
             size*.9,size*.72,size*.83,
