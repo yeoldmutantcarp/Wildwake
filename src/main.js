@@ -730,13 +730,26 @@ if(new URLSearchParams(window.location.search).has("qa")){
             ancestry.push({type:parent.type,name:parent.name||"(unnamed)"});
             parent=parent.parent;
           }
+          const texture=hit.object.material?.map;
+          let textureSample=null;
+          if(texture?.image?.getContext&&hit.uv){
+            const repeat=texture.repeat||{x:1,y:1};
+            const offset=texture.offset||{x:0,y:0};
+            const u=((hit.uv.x*repeat.x+offset.x)%1+1)%1;
+            const v=((hit.uv.y*repeat.y+offset.y)%1+1)%1;
+            const px=Math.min(texture.image.width-1,Math.floor(u*texture.image.width));
+            const py=Math.min(texture.image.height-1,Math.floor(v*texture.image.height));
+            const rgba=texture.image.getContext("2d").getImageData(px,py,1,1).data;
+            textureSample={uv:[hit.uv.x,hit.uv.y],pixel:[px,py],rgba:[rgba[0],rgba[1],rgba[2],rgba[3]]};
+          }
           return {
             name:hit.object.name||"(unnamed)",
             type:hit.object.type,
             geometry:hit.object.geometry?.type||null,
             material:hit.object.material?.type||null,
             colour:hit.object.material?.color?.getHexString?.()||null,
-            map:!!hit.object.material?.map,
+            map:!!texture,
+            textureSample,
             opacity:hit.object.material?.opacity??null,
             objectPosition:worldPosition.toArray().map(value=>Number(value.toFixed(2))),
             point:hit.point.toArray().map(value=>Number(value.toFixed(2))),
