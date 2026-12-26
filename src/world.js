@@ -15,8 +15,32 @@ export function buildWorld(THREE, scene, game) {
     const lakeBlend = Math.exp(-(((x + 17) / 25) ** 2 + ((z + 45) / 29) ** 2));
     return base + ridgeA + ridgeB + ridgeC - lakeBlend * 4.5;
   };
+  const makeNoiseTexture = (low, high, repeatX, repeatY) => {
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    const pixels = ctx.createImageData(size,size);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const n = low + random() * (high - low);
+      const grain = (random() - 0.5) * 7;
+      const value = Math.max(0,Math.min(255,n*255+grain));
+      pixels.data[i] = value; pixels.data[i+1] = value; pixels.data[i+2] = value; pixels.data[i+3] = 255;
+    }
+    ctx.putImageData(pixels,0,0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.RepeatWrapping; texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(repeatX,repeatY);
+    texture.anisotropy = 4;
+    return texture;
+  };
+  const soilTexture = makeNoiseTexture(0.82,1.0,30,30);
+  const barkTexture = makeNoiseTexture(0.72,1.0,2,5);
+  const stoneTexture = makeNoiseTexture(0.76,1.0,2,2);
+  const leafTexture = makeNoiseTexture(0.84,1.0,3,3);
   const groundMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff, vertexColors: true, roughness: 1, metalness: 0
+    color: 0xffffff, map:soilTexture, vertexColors: true, roughness: 1, metalness: 0
   });
   const terrainSize = 280;
   const segments = 150;
@@ -82,13 +106,13 @@ export function buildWorld(THREE, scene, game) {
   const landmarkMeshes = {};
   const worldObjects = [];
   const shared = {
-    trunk: new THREE.MeshStandardMaterial({ color: 0x5a4433, roughness: 0.95 }),
-    trunkLight: new THREE.MeshStandardMaterial({ color: 0x72563c, roughness: 0.92 }),
-    leafA: new THREE.MeshStandardMaterial({ color: 0x3d6544, roughness: 0.92 }),
-    leafB: new THREE.MeshStandardMaterial({ color: 0x55794c, roughness: 0.94 }),
-    leafC: new THREE.MeshStandardMaterial({ color: 0x6d8250, roughness: 0.95 }),
-    rock: new THREE.MeshStandardMaterial({ color: 0x777c70, roughness: 1 }),
-    darkRock: new THREE.MeshStandardMaterial({ color: 0x4c5852, roughness: 1 }),
+    trunk: new THREE.MeshStandardMaterial({ color: 0x5a4433, map:barkTexture, roughness: 0.95 }),
+    trunkLight: new THREE.MeshStandardMaterial({ color: 0x72563c, map:barkTexture, roughness: 0.92 }),
+    leafA: new THREE.MeshStandardMaterial({ color: 0x3d6544, map:leafTexture, roughness: 0.92 }),
+    leafB: new THREE.MeshStandardMaterial({ color: 0x55794c, map:leafTexture, roughness: 0.94 }),
+    leafC: new THREE.MeshStandardMaterial({ color: 0x6d8250, map:leafTexture, roughness: 0.95 }),
+    rock: new THREE.MeshStandardMaterial({ color: 0x777c70, map:stoneTexture, roughness: 1 }),
+    darkRock: new THREE.MeshStandardMaterial({ color: 0x4c5852, map:stoneTexture, roughness: 1 }),
     wood: new THREE.MeshStandardMaterial({ color: 0x71583d, roughness: 0.9 }),
     woodDark: new THREE.MeshStandardMaterial({ color: 0x473c2f, roughness: 0.93 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x687a78, roughness: 0.48, metalness: 0.62 }),
