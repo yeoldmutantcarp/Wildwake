@@ -23,6 +23,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Validate JavaScript modules
+        run: |
+          for file in src/*.js; do
+            node --check --input-type=module < "$file"
+          done
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
