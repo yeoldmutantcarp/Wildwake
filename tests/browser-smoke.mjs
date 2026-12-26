@@ -73,11 +73,13 @@ try{
   assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.storyProgress),2,"Reinspection must not change completed story progress.");
   assert.equal(await page.evaluate(()=>window.__WILDWAKE_QA__.xp),xpBeforeReinspection,"Reinspection must not repeatedly award first-visit XP.");
 
-  await page.evaluate(()=>window.__WILDWAKE_QA__.moveTo(0,60));
+  const safePath=await page.evaluate(()=>window.__WILDWAKE_QA__.findClearWPath());
+  assert.ok(safePath,"The test scene should contain at least one clear movement route.");
+  await page.evaluate(({x,z})=>window.__WILDWAKE_QA__.moveTo(x,z),safePath);
   const before=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
   const directionBefore=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
   await page.keyboard.down("w");
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(900);
   await page.keyboard.up("w");
   const after=await page.evaluate(()=>window.__WILDWAKE_QA__.position);
   const directionAfter=await page.evaluate(()=>window.__WILDWAKE_QA__.cameraDirection);
