@@ -738,6 +738,43 @@ if(new URLSearchParams(window.location.search).has("qa")){
       get inputW(){return player.isInputDown("w");},
       get frameCount(){return qaFrameCount;},
       get gameTickCount(){return qaGameTickCount;},
+      get gameHours(){return gameHours;},
+      get warmth(){return warmth;},
+      get health(){return health;},
+      get hunger(){return hunger;},
+      get thirst(){return thirst;},
+      get stamina(){return player.stamina;},
+      prepareRestTest(){
+        const origin=player.getPosition();
+        const directions=[[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707]];
+        for(const [dx,dz] of directions){
+          for(const distance of [7,9,11,13]){
+            const fireX=origin.x+dx*distance;
+            const fireZ=origin.z+dz*distance;
+            const playerX=fireX-dx*2.7;
+            const playerZ=fireZ-dz*2.7;
+            if(!player.canOccupy(fireX,fireZ)||!player.canOccupy(playerX,playerZ))continue;
+            const existing=world.nearby({x:playerX,z:playerZ},5.2);
+            if(existing&&existing.distance<2.55)continue;
+            const mesh=world.addBuilt("campfire",fireX,fireZ);
+            built.push({type:"campfire",x:fireX,z:fireZ,mesh});
+            firePositions.push({x:fireX,z:fireZ});
+            player.setPosition(playerX,playerZ);
+            player.setStamina(12);
+            health=70;
+            hunger=70;
+            thirst=70;
+            warmth=20;
+            cameraRig.update(0.05,player.getPosition(),1.0);
+            updateHUD();
+            const target=world.nearby(player.getPosition(),5.2);
+            if(target?.kind==="build"&&target.data.type==="campfire"){
+              return {fire:{x:fireX,z:fireZ},player:{x:playerX,z:playerZ},nearby:target.label};
+            }
+          }
+        }
+        return null;
+      },
       stepSimulation(count=1){
         const steps=Math.max(1,Math.min(12,Math.floor(count)||1));
         for(let index=0;index<steps;index++){
